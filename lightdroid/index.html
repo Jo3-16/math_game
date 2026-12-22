@@ -3,32 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Schalter-Droide</title>
+<title>LightDroid</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font: 18px/1.4 system-ui, sans-serif; color: #e6ecf5; background: #0b1020;
+  body { margin: 0; font: 18px/1.4 system-ui, sans-serif; color: #dff8ff;
+         background: #050d1c;
          display: flex; flex-direction: column; align-items: center; min-height: 100vh; transition: background 1s; }
+  /* Sternenhimmel: ein Punkt mit vielen Schatten, Positionen kommen zufällig aus dem Skript */
+  body::before { content: ''; position: fixed; left: 0; top: 0; width: 1px; height: 1px; z-index: -1; box-shadow: var(--sterne); }
   html { overflow-x: hidden; } /* Trümmer fliegen über den Rand hinaus */
-  body.hell { background: radial-gradient(circle at 38% 150px, #ffb347 0, #b8431a 22%, #4a1a12 50%, #0b1020 85%); }
-  header { display: flex; gap: 16px; align-items: center; padding: 12px; }
-  h1 { font-size: 22px; margin: 0; }
-  button { font: inherit; color: inherit; background: #26304a; border: 2px solid #3d4a6b; border-radius: 10px;
-           padding: 6px 12px; cursor: pointer; }
-  button:hover:not(:disabled) { border-color: #7fa8ff; }
+  body.hell { background: radial-gradient(circle at 38% 150px, #ffb347 0, #b8431a 22%, #4a1a12 50%, #050d1c 85%); }
+  header { display: flex; gap: 20px; align-items: center; padding: 12px; }
+  h1 { font-size: 20px; font-weight: 300; letter-spacing: 8px; margin: 0; color: #6fe3ff; }
+  button { font: inherit; color: inherit; background: #081626; border: 1px solid #6fe3ff; border-radius: 22px;
+           padding: 8px 18px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #fff; }
   button:disabled { opacity: .35; cursor: default; }
 
   /* Brett links, Programm rechts; auf schmalen Bildschirmen untereinander */
   #spiel { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 40px; padding: 8px 24px 32px; }
-  #links { display: flex; flex-direction: column; align-items: center; }
-  #buehne { position: relative; min-width: 560px; min-height: 400px; padding: 170px 64px 64px; border-radius: 28px;
-            display: grid; place-items: center; border: 2px solid #2a3350; transition: background-color 1s, box-shadow 1s;
-            background: #070b18 radial-gradient(#ffffff26 1px, transparent 1.5px) 0 0 / 46px 46px;
-            box-shadow: inset 0 0 90px #000; }
-  .hell #buehne { background-color: #2a120c; box-shadow: inset 0 0 120px #ff7a1e77, 0 0 60px #ff6a1a55; }
-  /* Todesstern oben in der Spielfläche; --glut (0 bis 1) = Anteil der umgelegten Schalter */
-  #stern { position: absolute; top: 16px; left: 50%; margin-left: -65px; width: 130px; height: 130px; --glut: 0;
-           filter: drop-shadow(0 0 calc(var(--glut) * 26px) #ff3b1e); transition: filter .4s; }
-  #stern svg { width: 100%; height: 100%; display: block; }
+  #links { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  #buehne { position: relative; min-width: 560px; min-height: 400px; padding: 170px 64px 64px; display: grid; place-items: center; }
+  /* Hologramm-Tisch: flache Scheibe unter dem Brett, der Todesstern schwebt darüber */
+  #buehne::before { content: ''; position: absolute; inset: 130px 0 0; border-radius: 50%; border: 1px solid #6fe3ff66;
+                    background: radial-gradient(closest-side, #6fe3ff30 0, #6fe3ff0a 60%, transparent 78%);
+                    box-shadow: 0 0 60px #6fe3ff33, inset 0 0 0 14px #050d1c, inset 0 0 0 15px #6fe3ff44; transition: all 1s; }
+  .hell #buehne::before { border-color: #ff9d2e; background: radial-gradient(closest-side, #ff7a1e66 0, #ff7a1e1a 60%, transparent 78%);
+                          box-shadow: 0 0 60px #ff6a1a55, inset 0 0 0 14px #2a120c, inset 0 0 0 15px #ff9d2e66; }
+  /* Todesstern oben in der Spielfläche; --glut (0 bis 1) = Anteil der abgeschalteten Generatoren */
+  #stern { position: absolute; top: 16px; left: 50%; margin-left: -65px; width: 130px; height: 130px; --glut: 0; }
+  /* Schutzschild: wird mit jedem abgeschalteten Generator schwächer */
+  #stern::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; border: 2px solid #4da3ff;
+                  background: radial-gradient(circle, transparent 55%, #4da3ff33); box-shadow: 0 0 22px #4da3ff;
+                  opacity: calc(1 - var(--glut)); transition: opacity .4s; }
+  #stern svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 calc(var(--glut) * 26px) rgb(255 59 30 / var(--glut))); transition: filter .4s; }
   #stern .glut { opacity: calc(var(--glut) * .75); transition: opacity .4s; }
   #stern .laser { fill: #5dff8a; }
   #knall { position: absolute; top: 81px; left: 50%; width: 0; height: 0; z-index: 6; pointer-events: none; }
@@ -36,44 +44,54 @@
 
   #brett { position: relative; }
   #brett > svg { display: block; }
-  .oben, .seite { stroke: #0b1020; stroke-width: 1.5; stroke-linejoin: round; }
+  .oben, .seite { stroke: #6fe3ff; stroke-opacity: .55; stroke-width: 1.5; stroke-linejoin: round; }
   .fuge { fill: none; stroke: #0b1020; stroke-width: 2.5; opacity: .55; }
-  .schalter { fill: #3a2020; stroke: #c0392b; stroke-width: 5; transition: all .3s; }
-  .schalter.an { fill: #ffe46b; stroke: #fff; filter: drop-shadow(0 0 12px #ffd84a); }
+  /* Schildgenerator (Klasse .schalter, .an = abgeschaltet): leuchtender Ring mit Energiestrahl nach oben */
+  .schalter * { transition: all .3s; }
+  .schalter .ring { fill: #0a1424; stroke: #4da3ff; stroke-width: 4; filter: drop-shadow(0 0 8px #4da3ff); }
+  .schalter .kern { fill: #d0e6ff; animation: puls 1.1s infinite alternate; }
+  .schalter .strahl { fill: url(#strahl); animation: puls 1.1s infinite alternate; }
+  .schalter.an .ring { fill: #0d1118; stroke: #4a5568; filter: none; }
+  .schalter.an .kern { fill: #2a3140; animation: none; }
+  .schalter.an .strahl { opacity: 0; animation: none; }
+  @keyframes puls { from { opacity: .5; } to { opacity: 1; } }
 
   #droide { position: absolute; width: 144px; height: 144px; transition: left .25s, top .25s; pointer-events: none; }
   #droide svg { position: absolute; left: 0; top: 0; width: 144px; height: 144px; overflow: visible; }
   .rums { animation: rums .25s; }
   @keyframes rums { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
-  #meldung { max-width: 560px; min-height: 3em; text-align: center; padding: 0 16px; margin: 20px 0 0; }
-  #unten { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; padding: 24px; max-width: 440px;
-           background: #10162a; border: 2px solid #2a3350; border-radius: 28px; }
-  #befehle, #knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
-  #befehle button { width: 84px; }
-  #befehle b { display: block; font-size: 26px; line-height: 1.2; }
-  #befehle small { font-size: 12px; opacity: .8; }
-  .prog { border: 2px solid #2a3350; border-radius: 12px; padding: 8px 10px; cursor: pointer; }
-  .prog.aktiv { border-color: #ff9d2e; background: #161d33; }
-  .prog h3 { margin: 0 0 6px; font-size: 14px; font-weight: normal; opacity: .8; }
+  #meldung { max-width: 560px; min-height: 3em; text-align: center; padding: 0 16px; margin: 0; color: #9fd8ea; }
+  #unten { display: flex; flex-direction: column; gap: 14px; width: 444px; max-width: 100%; }
+  #befehle, .prog { padding: 12px 14px; border: 2px solid #6fe3ff44; border-radius: 18px; background: #6fe3ff0d; }
+  #befehle { display: flex; gap: 8px; flex-wrap: wrap; }
+  #befehle button { width: 52px; height: 52px; padding: 0; border-radius: 50%; background: #0c2a40; }
+  #befehle b { font-size: 22px; }
+  #knoepfe { display: flex; gap: 14px; align-items: center; justify-content: center; }
+  #knoepfe button { width: 56px; height: 56px; padding: 0; border-radius: 50%; font-size: 20px; }
+  #knoepfe #los { width: 72px; height: 72px; font-size: 28px; background: #6fe3ff; color: #04202c; border: 3px solid #fff; }
+  .prog { cursor: pointer; }
+  .prog.aktiv { border-color: #ff9d2e; background: #ff9d2e14; }
+  .prog h3 { margin: 0 0 8px; font-size: 12px; font-weight: normal; letter-spacing: 2px; text-transform: uppercase; color: #9fd8ea; }
+  .prog.aktiv h3 { color: #ffb866; }
   .plaetze { display: grid; grid-template-columns: repeat(6, 44px); gap: 5px; }
-  .platz { width: 44px; height: 44px; padding: 0; font-size: 20px; font-weight: bold; background: #131a2e; border-style: dashed; }
-  .platz.voll { background: #2f4a86; border-style: solid; }
-  .platz.ziel { border-color: #ff9d2e; border-style: solid; box-shadow: 0 0 0 3px #ff9d2e66; }
+  .platz { width: 44px; height: 44px; padding: 0; border-radius: 12px; font-size: 18px; font-weight: bold; background: #081626; border: 1px dashed #5f9db3; }
+  .platz.voll { background: #0c3a55; border: 1px solid #6fe3ff; }
+  .platz.ziel { border: 2px solid #ff9d2e; background: #2a1c08; }
   [draggable="true"] { cursor: grab; }
-  .platz.jetzt { background: #ff9d2e; color: #000; border-color: #fff; }
+  .platz.jetzt { background: #ff9d2e; color: #1a0f00; border: 2px solid #fff; }
 
-  dialog { background: #161d33; color: inherit; border: 2px solid #ff9d2e; border-radius: 16px; padding: 24px; text-align: center; }
+  dialog { background: #081626; color: inherit; border: 1px solid #6fe3ff; border-radius: 18px; box-shadow: 0 0 60px #6fe3ff33; padding: 24px; text-align: center; }
   dialog::backdrop { background: #0003; }
   #siegDialog { margin-bottom: 40px; } /* unten, damit die Explosion sichtbar bleibt */
   #liste { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 16px 0; }
-  #liste button { width: 56px; height: 56px; padding: 0; }
+  #liste button { width: 56px; height: 56px; padding: 0; border-radius: 12px; }
   #liste .fertig { background: #2e6b3a; border-color: #6fd08a; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🤖 Schalter-Droide</h1>
+  <h1>LIGHTDROID</h1>
   <button id="wahl"></button>
 </header>
 <div id="spiel">
@@ -97,19 +115,20 @@
         <circle class="glut" cx="60" cy="60" r="56" fill="url(#tsGlut)"/>
       </g>
     </svg></div><div id="knall"></div><div id="brett"></div></div>
+  <div id="knoepfe">
+    <button id="los" title="Start">▶</button>
+    <button id="halt" title="Zurück auf Anfang">⏹</button>
+    <button id="tempo" title="Langsam">🐢</button>
+    <button id="leeren" title="Alles löschen">🗑</button>
+    <button id="hilfe">?</button>
+  </div>
   <p id="meldung"></p>
 </div>
 <div id="unten">
   <div id="befehle"></div>
   <div class="prog"><h3>Hauptprogramm</h3><div class="plaetze" id="main"></div></div>
-  <div class="prog"><h3>P1 – Helfer 1</h3><div class="plaetze" id="p1"></div></div>
-  <div class="prog"><h3>P2 – Helfer 2</h3><div class="plaetze" id="p2"></div></div>
-  <div id="knoepfe">
-    <button id="los">▶ Start</button>
-    <button id="halt">⏹ Zurück auf Anfang</button>
-    <button id="tempo">🐢 Langsam</button>
-    <button id="leeren">🗑 Alles löschen</button>
-  </div>
+  <div class="prog"><h3>P1</h3><div class="plaetze" id="p1"></div></div>
+  <div class="prog"><h3>P2</h3><div class="plaetze" id="p2"></div></div>
 </div>
 </div>
 
@@ -129,15 +148,38 @@
 <script src="levels.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+// Sterne zufällig verteilen: die meisten weiß und winzig, einige etwas größer und farbig.
+document.body.style.setProperty('--sterne', Array.from({ length: 260 }, () => {
+  const bunt = Math.random() < .25, r = Math.random();
+  const farbe = bunt ? ['#9fd0ff', '#ffd9a0', '#ffb0a0', '#b8ffd9', '#d9b8ff'][Math.random() * 5 | 0] : '#ffffff';
+  return `${(Math.random() * 100).toFixed(1)}vw ${(Math.random() * 100).toFixed(1)}vh ${r > .9 ? 3 : 0}px ${r > .9 ? 1 : r > .6 ? .5 : 0}px ${farbe}${bunt ? 'cc' : ['55', '88', 'cc'][Math.random() * 3 | 0]}`;
+}).join(','));
 // Schrägansicht: +x läuft nach hinten rechts, +y nach vorn rechts, Höhe nach oben.
 const KW = 144, KH = 72, KZ = 30; // Kachelbreite, Kachelhöhe, Pixel je Höhenstufe
 const schraeg = (x, y, h) => [(x + y) * KW / 2, (y - x) * KH / 2 - h * KZ];
-const BEF = { V: ['↑', 'Vor'], L: ['↶', 'Links'], R: ['↷', 'Rechts'], S: ['⤴', 'Sprung'], A: ['🕹️', 'Schalter'], 1: ['P1', 'Helfer 1'], 2: ['P2', 'Helfer 2'] };
+const BEF = { V: ['↑', 'Vor'], L: ['↶', 'Links'], R: ['↷', 'Rechts'], S: ['⤴', 'Sprung'], A: ['⚡', 'Abschalten'], 1: ['P1', 'Helfer 1'], 2: ['P2', 'Helfer 2'] };
 const TEILE = ['main', 'p1', 'p2'];
 
+// Spielstand: Über start.bat (server.js) liegt er als spielstand.json im Spielordner.
+// Wird index.html direkt per Doppelklick geöffnet, gibt es keinen Server – dann merkt ihn sich nur der Browser.
+const MIT_SERVER = location.protocol.startsWith('http');
 let stand = { fertig: [], prog: {} };
-try { stand = JSON.parse(localStorage.getItem('schalterdroide')) || stand; } catch {}
-const sichern = () => { try { localStorage.setItem('schalterdroide', JSON.stringify(stand)); } catch {} };
+async function ladeStand() {
+  try {
+    const s = MIT_SERVER ? await (await fetch('spielstand')).json() : JSON.parse(localStorage.getItem('schalterdroide'));
+    if (s && Array.isArray(s.fertig) && s.prog) stand = s;
+    // Level 2 hieß früher „Zwei Schalter“ – alten Spielstand mitnehmen
+    const alt = 'Zwei Schalter', neu = 'Zwei Generatoren', i = stand.fertig.indexOf(alt);
+    if (i >= 0) stand.fertig[i] = neu;
+    if (stand.prog[alt]) { stand.prog[neu] = stand.prog[alt]; delete stand.prog[alt]; }
+  } catch {}
+}
+function sichern() {
+  try {
+    if (MIT_SERVER) fetch('spielstand', { method: 'PUT', body: JSON.stringify(stand, null, 1) }).catch(() => melde('Der Spielstand konnte nicht gespeichert werden – läuft das Server-Fenster noch?'));
+    else localStorage.setItem('schalterdroide', JSON.stringify(stand));
+  } catch {}
+}
 
 let nr, lv, prog, aktiv, z, timer = null, schnell = false;
 const droide = Object.assign(document.createElement('div'), { id: 'droide' });
@@ -211,18 +253,18 @@ function baueBrett() {
       + `<polygon class="seite" fill="hsl(215 30% ${hell - 22}%)" points="${cx},${cy + KH / 2} ${cx + KW / 2},${cy} ${cx + KW / 2},${cy + tief} ${cx},${cy + KH / 2 + tief}"/>`
       + `<polygon class="oben" fill="hsl(215 30% ${hell}%)" points="${cx},${cy - KH / 2} ${cx + KW / 2},${cy} ${cx},${cy + KH / 2} ${cx - KW / 2},${cy}"/>`
       + fugen(cx, cy, f.h)
-      + (f.s >= 0 ? `<ellipse class="schalter" data-s="${f.s}" cx="${cx}" cy="${cy}" rx="30" ry="15"/>` : '');
+      + (f.s >= 0 ? `<g class="schalter" data-s="${f.s}"><ellipse class="ring" cx="${cx}" cy="${cy}" rx="30" ry="15"/><path class="strahl" d="M${cx - 20} ${cy}L${cx - 9} ${cy - 105}h18L${cx + 20} ${cy}Z"/><ellipse class="kern" cx="${cx}" cy="${cy}" rx="15" ry="7.5"/></g>` : '');
   }
   const brett = $('brett');
-  brett.innerHTML = `<svg width="${breit}" height="${hoch}">${svg}</svg>`;
+  brett.innerHTML = `<svg width="${breit}" height="${hoch}"><defs><linearGradient id="strahl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4da3ff" stop-opacity=".85"/><stop offset="1" stop-color="#4da3ff" stop-opacity="0"/></linearGradient></defs>${svg}</svg>`;
   lv.breit = breit; lv.hoch = hoch;
   passeAn();
   brett.append(droide); // ponytail: Droide liegt immer oben; echte Verdeckung hinter hohen Blöcken erst einbauen, wenn Level das brauchen
 }
 
-// ponytail: freier Platz grob geschätzt (Programm-Kasten rechts ~700 px mit Rändern, Kopf und Hinweis ~330 px)
+// ponytail: freier Platz grob geschätzt (Programm-Kasten rechts ~700 px mit Rändern, Kopf, Knöpfe und Hinweis ~430 px)
 function passeAn() {
-  $('brett').style.zoom = Math.max(.45, Math.min(1, (innerWidth - 700) / lv.breit, (innerHeight - 330) / lv.hoch));
+  $('brett').style.zoom = Math.max(.45, Math.min(1, (innerWidth - 700) / lv.breit, (innerHeight - 430) / lv.hoch));
 }
 window.onresize = passeAn;
 
@@ -233,7 +275,7 @@ function zeichneZustand() {
   droide.innerHTML = droideSvg(z.dir);
   let an = 0;
   document.querySelectorAll('.schalter').forEach(s => { const ist = !!(z.an >> s.dataset.s & 1); an += ist; s.classList.toggle('an', ist); });
-  $('stern').style.setProperty('--glut', an / lv.anzahl); // der Todesstern glüht mit jedem Schalter stärker
+  $('stern').style.setProperty('--glut', an / lv.anzahl); // Schild schwindet, der Todesstern glüht mit jedem abgeschalteten Generator stärker
 }
 
 function zeichneProg() {
@@ -283,7 +325,8 @@ function zeichneBefehle() {
   $('befehle').innerHTML = '';
   for (const b of erlaubt) {
     const knopf = document.createElement('button');
-    knopf.innerHTML = `<b>${BEF[b][0]}</b><small>${BEF[b][1]}</small>`;
+    knopf.innerHTML = `<b>${BEF[b][0]}</b>`;
+    knopf.title = BEF[b][1];
     knopf.draggable = true;
     knopf.ondragstart = e => zieheLos(e, { b });
     knopf.onclick = () => {
@@ -311,17 +354,19 @@ function zurueck() {
   for (const el of [$('stern'), $('buehne')]) el.getAnimations().forEach(a => a.cancel());
   document.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt'));
   zeichneZustand();
-  melde(lv.hinweis);
+  melde('');
+  $('hilfe').title = lv.hinweis;
 }
 
 function los() {
   zurueck();
+  tonAn();
   const lauf = E.ablauf(lv, prog);
   const ende = text => { clearInterval(timer); timer = null; if (text) melde(text); };
   timer = setInterval(() => {
     const { value: s, done } = lauf.next();
     document.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt'));
-    if (done) return ende('Noch sind nicht alle Schalter an. Ändere dein Programm und probiere es nochmal!');
+    if (done) return ende('Noch sind nicht alle Generatoren abgeschaltet. Ändere dein Programm und probiere es nochmal!');
     if (s.ende) return ende('Dein Programm läuft im Kreis und wird nie fertig. Schau es dir nochmal an!');
     z = s.z;
     $(s.wo).children[s.i].classList.add('jetzt');
@@ -333,7 +378,7 @@ function los() {
 
 // ── Explosion des Todessterns ──
 // Alles läuft über element.animate mit Verzögerung, damit zurueck() es jederzeit abbrechen kann.
-const ZUENDUNG = 750; // so lange zittert und glüht der Stern, dann knallt es
+const ZUENDUNG = 900; // so lange zittert und glüht der Stern, dann knallt es
 let siegTimer;
 function explosion() {
   const k = $('knall'), stern = $('stern'), zufall = (a, b) => a + Math.random() * (b - a);
@@ -386,9 +431,14 @@ function explosion() {
 }
 
 // Explosions-Geräusch aus Rauschen und einem tiefen, abfallenden Ton – ohne Sounddatei.
+// Die Tonausgabe wird schon beim Klick auf Start geweckt. Erst beim Knall geweckt, braucht sie zu lange und der Ton kommt zu spät.
+let ac;
+function tonAn() { try { ac ??= new AudioContext(); ac.resume(); } catch {} }
 function donner() {
   try {
-    const ac = new AudioContext(), t = ac.currentTime + ZUENDUNG / 1000, dauer = 2.2;
+    tonAn();
+    // Verzögerung der Lautsprecher (z. B. Bluetooth) abziehen, damit Knall und Blitz zusammenfallen
+    const t = Math.max(ac.currentTime, ac.currentTime + ZUENDUNG / 1000 - (ac.outputLatency || ac.baseLatency || 0)), dauer = 2.2;
     const puffer = ac.createBuffer(1, ac.sampleRate * dauer, ac.sampleRate), daten = puffer.getChannelData(0);
     for (let i = 0; i < daten.length; i++) daten[i] = (Math.random() * 2 - 1) * (1 - i / daten.length) ** 2;
     const rauschen = ac.createBufferSource(), filter = ac.createBiquadFilter(), laut = ac.createGain();
@@ -408,7 +458,6 @@ function donner() {
     bass.connect(bassLaut).connect(ac.destination);
     bass.start(t);
     bass.stop(t + 1.5);
-    setTimeout(() => ac.close(), 4000);
   } catch {} // ohne Ton geht es auch
 }
 
@@ -452,15 +501,18 @@ function ladeNr(i) {
 
 $('los').onclick = los;
 $('halt').onclick = zurueck;
-$('tempo').onclick = () => { schnell = !schnell; $('tempo').textContent = schnell ? '🐇 Schnell' : '🐢 Langsam'; };
+$('tempo').onclick = () => { schnell = !schnell; $('tempo').textContent = schnell ? '🐇' : '🐢'; $('tempo').title = schnell ? 'Schnell' : 'Langsam'; };
 $('leeren').onclick = () => { zurueck(); TEILE.forEach(t => prog[t] = []); merke(); };
+$('hilfe').onclick = () => melde(lv.hinweis);
 $('wahl').onclick = () => $('levelDialog').showModal();
 $('nochmal').onclick = () => { $('siegDialog').close(); zurueck(); };
 $('weiter').onclick = () => { $('siegDialog').close(); ladeNr(nr + 1); };
 
 // Beim Öffnen: erstes noch nicht gelöstes Level
-const erstes = LEVELS.findIndex(l => !stand.fertig.includes(l.name));
-ladeNr(erstes < 0 ? 0 : erstes);
+ladeStand().then(() => {
+  const erstes = LEVELS.findIndex(l => !stand.fertig.includes(l.name));
+  ladeNr(erstes < 0 ? 0 : erstes);
+});
 </script>
 </body>
 </html>
