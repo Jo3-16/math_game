@@ -1,6 +1,6 @@
 .superpowers/
-welten/*/spielstand.json.tmp
-welten/*/bilder/*
+mathe-missionen/welten/*/spielstand.json.tmp
+mathe-missionen/welten/*/bilder/*
 /Bilder/
 einstellungen.json
-welten/*/bilder-test/
+mathe-missionen/welten/*/bilder-test/

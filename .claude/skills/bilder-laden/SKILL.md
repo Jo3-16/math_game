@@ -1,11 +1,11 @@
 ---
 name: bilder-laden
-description: Star-Wars-Bilder (Figuren, Schiffe, Orte, Schlachten) von Wookieepedia in einen Themenordner unter welten/<welt>/bilder/ herunterladen, jedes Bild ansehen und nur passende behalten. Verwenden, wenn der Vater sagt „lade 10 Bilder von X herunter“, „noch 20 weitere Y-Bilder“ o. Ä.
+description: Star-Wars-Bilder (Figuren, Schiffe, Orte, Schlachten) von Wookieepedia in einen Themenordner unter mathe-missionen/welten/<welt>/bilder/ herunterladen, jedes Bild ansehen und nur passende behalten. Verwenden, wenn der Vater sagt „lade 10 Bilder von X herunter“, „noch 20 weitere Y-Bilder“ o. Ä.
 ---
 
 # Bilder herunterladen
 
-Ziel: `welten/<welt>/bilder/<Thema>/` mit N guten Bildern (Standard 10). Die Bilder sind gitignored und nur für den privaten Gebrauch (© Lucasfilm) – dem Vater das bei neuen Themen kurz sagen.
+Ziel: `mathe-missionen/welten/<welt>/bilder/<Thema>/` mit N guten Bildern (Standard 10). Die Bilder sind gitignored und nur für den privaten Gebrauch (© Lucasfilm) – dem Vater das bei neuen Themen kurz sagen.
 
 ## Auswahlregeln
 
