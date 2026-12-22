@@ -64,9 +64,9 @@
   #meldung { max-width: 560px; min-height: 3em; text-align: center; padding: 0 16px; margin: 0; color: #9fd8ea; }
   #unten { display: flex; flex-direction: column; gap: 14px; width: 444px; max-width: 100%; }
   #befehle, .prog { padding: 12px 14px; border: 2px solid #6fe3ff44; border-radius: 18px; background: #6fe3ff0d; }
-  #befehle { display: flex; gap: 8px; flex-wrap: wrap; }
-  #befehle button { width: 52px; height: 52px; padding: 0; border-radius: 50%; background: #0c2a40; }
-  #befehle b { font-size: 22px; }
+  #befehle { display: flex; gap: 6px; flex-wrap: wrap; }
+  #befehle button { width: 46px; height: 46px; padding: 0; border-radius: 50%; background: #0c2a40; }
+  #befehle b { font-size: 20px; }
   #knoepfe { display: flex; gap: 14px; align-items: center; justify-content: center; }
   #knoepfe button { width: 56px; height: 56px; padding: 0; border-radius: 50%; font-size: 20px; }
   #knoepfe #los { width: 72px; height: 72px; font-size: 28px; background: #6fe3ff; color: #04202c; border: 3px solid #fff; }
@@ -79,7 +79,12 @@
   .platz.voll { background: #0c3a55; border: 1px solid #6fe3ff; }
   .platz.ziel { border: 2px solid #ff9d2e; background: #2a1c08; }
   [draggable="true"] { cursor: grab; }
-  .platz.jetzt { background: #ff9d2e; color: #1a0f00; border: 2px solid #fff; }
+  .platz.jetzt, .paar.jetzt > .platz:first-child { background: #ff9d2e; color: #1a0f00; border: 2px solid #fff; }
+  /* Joker-Level: Aufruf und Extra-Feld für das Argument hängen zusammen und belegen zwei Spalten */
+  .paar { grid-column: span 2; display: flex; }
+  .paar > .platz:first-child { border-radius: 12px 0 0 12px; }
+  .platz.arg { width: 49px; border-radius: 0 12px 12px 0; border-left: 0; background: #2a1c08; border-color: #ff9d2e; font-size: 16px; }
+  .joker { color: #ffb866; }
 
   dialog { background: #081626; color: inherit; border: 1px solid #6fe3ff; border-radius: 18px; box-shadow: 0 0 60px #6fe3ff33; padding: 24px; text-align: center; }
   dialog::backdrop { background: #0003; }
@@ -157,7 +162,7 @@ document.body.style.setProperty('--sterne', Array.from({ length: 260 }, () => {
 // Schrägansicht: +x läuft nach hinten rechts, +y nach vorn rechts, Höhe nach oben.
 const KW = 144, KH = 72, KZ = 30; // Kachelbreite, Kachelhöhe, Pixel je Höhenstufe
 const schraeg = (x, y, h) => [(x + y) * KW / 2, (y - x) * KH / 2 - h * KZ];
-const BEF = { V: ['↑', 'Vor'], L: ['↶', 'Links'], R: ['↷', 'Rechts'], S: ['⤴', 'Sprung'], A: ['⚡', 'Abschalten'], 1: ['P1', 'Helfer 1'], 2: ['P2', 'Helfer 2'] };
+const BEF = { V: ['↑', 'Vor'], L: ['↶', 'Links'], R: ['↷', 'Rechts'], S: ['⤴', 'Sprung'], A: ['⚡', 'Abschalten'], 1: ['P1', 'Helfer 1'], 2: ['P2', 'Helfer 2'], X: ['x', 'Joker: führt den mitgegebenen Befehl aus'] };
 const TEILE = ['main', 'p1', 'p2'];
 
 // Spielstand: Über start.bat (server.js) liegt er als spielstand.json im Spielordner.
@@ -288,8 +293,8 @@ function zeichneProg() {
     el.innerHTML = '';
     for (let i = 0; i < lv.plaetze[j]; i++) {
       const b = prog[teil][i], knopf = document.createElement('button');
-      knopf.className = 'platz' + (b ? ' voll' : '');
-      knopf.textContent = b ? BEF[b][0] : '';
+      knopf.className = 'platz' + (b ? ' voll' : '') + (b === 'X' ? ' joker' : '');
+      knopf.textContent = b ? BEF[b[0]][0] : '';
       knopf.title = b ? 'Klicken: entfernen · Ziehen: verschieben' : '';
       if (b) { knopf.draggable = true; knopf.ondragstart = e => zieheLos(e, { teil, i }); }
       knopf.ondragover = e => e.preventDefault(); // erlaubt das Ablegen
@@ -297,9 +302,31 @@ function zeichneProg() {
       knopf.ondragleave = () => knopf.classList.remove('ziel');
       knopf.ondrop = e => { e.preventDefault(); ablegen(teil, i); };
       if (b) knopf.onclick = () => { zurueck(); prog[teil].splice(i, 1); merke(); };
-      el.append(knopf);
+      if (!lv.joker || !b || !'12'.includes(b[0])) { el.append(knopf); continue; }
+      // Aufruf im Joker-Level: Extra-Feld für das Argument anhängen
+      const paar = document.createElement('span'), arg = document.createElement('button'), a = b[1];
+      paar.className = 'paar';
+      arg.className = 'platz arg' + (a === 'x' ? ' joker' : '') + (argZiel && argZiel.teil === teil && argZiel.i === i ? ' ziel' : '');
+      arg.textContent = a ? BEF[a.toUpperCase()][0] : '';
+      arg.title = a ? 'Klicken: leeren' : 'Extra-Feld: Befehl hineinziehen – oder anklicken und dann einen Befehl wählen';
+      arg.ondragover = e => { e.preventDefault(); e.stopPropagation(); };
+      arg.ondragenter = () => arg.classList.add('ziel');
+      arg.ondragleave = () => arg.classList.remove('ziel');
+      arg.ondrop = e => { e.preventDefault(); e.stopPropagation(); const was = zieh; zieh = null; if (was && was.b) setzeArg(teil, i, was.b); };
+      arg.onclick = e => { e.stopPropagation(); if (a) return setzeArg(teil, i, ''); argZiel = { teil, i }; aktiv = teil; zeichneProg(); };
+      paar.append(knopf, arg);
+      el.append(paar);
     }
   });
+}
+
+// Argument eines Aufrufs setzen ('' = leeren). argZiel = angeklicktes Extra-Feld, das der nächste Befehl aus der Leiste füllt.
+let argZiel = null;
+function setzeArg(teil, i, b) {
+  if ('12'.includes(b) && b) return melde('In das Extra-Feld passen nur einfache Befehle und das x.');
+  zurueck();
+  prog[teil][i] = prog[teil][i][0] + b.toLowerCase();
+  merke();
 }
 
 // Ziehen & Ablegen: Befehle aus der Leiste an eine Stelle ziehen oder im Programm umsortieren (auch zwischen Haupt, P1, P2).
@@ -321,7 +348,7 @@ function ablegen(teil, stelle) {
 }
 
 function zeichneBefehle() {
-  const erlaubt = ['V', 'L', 'R', ...(lv.stufen ? ['S'] : []), 'A', ...(lv.plaetze[1] ? ['1'] : []), ...(lv.plaetze[2] ? ['2'] : [])];
+  const erlaubt = ['V', 'L', 'R', ...(lv.stufen ? ['S'] : []), 'A', ...(lv.plaetze[1] ? ['1'] : []), ...(lv.plaetze[2] ? ['2'] : []), ...(lv.joker ? ['X'] : [])];
   $('befehle').innerHTML = '';
   for (const b of erlaubt) {
     const knopf = document.createElement('button');
@@ -329,7 +356,9 @@ function zeichneBefehle() {
     knopf.title = BEF[b][1];
     knopf.draggable = true;
     knopf.ondragstart = e => zieheLos(e, { b });
+    if (b === 'X') knopf.className = 'joker';
     knopf.onclick = () => {
+      if (argZiel) return setzeArg(argZiel.teil, argZiel.i, b);
       zurueck();
       if (prog[aktiv].length >= lv.plaetze[TEILE.indexOf(aktiv)]) return melde('Hier ist kein Platz mehr frei. Klicke einen Befehl an, um ihn zu entfernen.');
       prog[aktiv].push(b);
@@ -340,6 +369,7 @@ function zeichneBefehle() {
 }
 
 function merke() {
+  argZiel = null;
   stand.prog[lv.name] = TEILE.map(t => prog[t].join(''));
   sichern();
   zeichneProg();
@@ -490,8 +520,9 @@ function ladeNr(i) {
   nr = i;
   lv = E.ladeLevel(LEVELS[i]);
   const alt = stand.prog[lv.name] || ['', '', ''];
-  prog = Object.fromEntries(TEILE.map((t, j) => [t, [...alt[j]].slice(0, lv.plaetze[j])]));
+  prog = Object.fromEntries(TEILE.map((t, j) => [t, E.zerlege(alt[j]).slice(0, lv.plaetze[j])]));
   aktiv = 'main';
+  argZiel = null;
   baueBrett();
   zeichneBefehle();
   zeichneProg();

@@ -24,7 +24,7 @@ LEVELS.forEach((roh, nr) => {
     if (!lv.loesung) probleme.push('loesung fehlt');
   }
   if (lv.loesung) {
-    const [main, a, b] = lv.loesung.map(s => [...s]);
+    const [main, a, b] = lv.loesung.map(E.zerlege);
     if (main.length > haupt || a.length > p1 || b.length > p2) probleme.push('loesung passt nicht in die Plätze');
     let sieg = false;
     for (const s of E.ablauf(lv, { main, p1: a, p2: b })) sieg = !!s.sieg;
