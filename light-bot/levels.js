@@ -7,9 +7,9 @@
 // name:    eindeutig und fest – der Spielstand hängt daran
 const LEVELS = [
   // ── 1: Reihenfolge ──
-  { name: 'Erster Schritt', hinweis: 'Fahre mit ↑ zum Schalter und lege ihn mit 💡 um. Dann drücke ▶ Start.',
+  { name: 'Erster Schritt', hinweis: 'Mission: Lege alle Schalter um, dann explodiert der Todesstern! Fahre mit ↑ zum Schalter und lege ihn mit 🕹️ um. Dann drücke ▶ Start.',
     karte: ['1 1 1*'], start: [0, 0, 'O'], plaetze: [4, 0, 0] },
-  { name: 'Zwei Schalter', hinweis: 'Erst wenn alle Schalter an sind, geht das große Licht an. Vorsicht: Zweimal umlegen schaltet wieder aus!',
+  { name: 'Zwei Schalter', hinweis: 'Der Todesstern glüht mit jedem Schalter stärker – erst wenn alle an sind, explodiert er. Vorsicht: Zweimal umlegen schaltet wieder aus!',
     karte: ['1 1* 1 1*'], start: [0, 0, 'O'], plaetze: [6, 0, 0] },
   { name: 'Um die Ecke', hinweis: '↶ und ↷ drehen den Droiden auf der Stelle – aus seiner Sicht!',
     karte: ['1 1 1', '. . 1', '. . 1*'], start: [0, 0, 'O'], plaetze: [7, 0, 0] },
@@ -23,7 +23,7 @@ const LEVELS = [
     karte: ['1* 1 1*', '1 1 1', '1* 1 1*'], start: [1, 1, 'N'], plaetze: [17, 0, 0] },
 
   // ── 2: Springen ──
-  { name: 'Die Stufe', hinweis: 'Die Zahlen zeigen die Höhe. Mit ⤴ springt der Droide eine Stufe hoch – normal fahren geht nur auf gleicher Höhe.',
+  { name: 'Die Stufe', hinweis: 'Mit ⤴ springt der Droide eine Stufe hoch – normal fahren geht nur auf gleicher Höhe.',
     karte: ['1 1 2 2*'], start: [0, 0, 'O'], plaetze: [5, 0, 0] },
   { name: 'Die Treppe', hinweis: 'Jede Stufe braucht einen eigenen Sprung.',
     karte: ['1 2 3 3*'], start: [0, 0, 'O'], plaetze: [5, 0, 0] },
@@ -33,8 +33,8 @@ const LEVELS = [
     karte: ['1 1 1', '1 3* 2', '1 1 1'], start: [0, 1, 'O'], plaetze: [11, 0, 0] },
   { name: 'Berg und Tal', hinweis: 'Drei Schalter auf zwei Höhen.',
     karte: ['2* 1 1 2*', '. . 1 .', '. . 2* .'], start: [1, 0, 'O'], plaetze: [18, 0, 0] },
-  { name: 'Die Wendeltreppe', hinweis: 'Immer höher im Kreis herum.',
-    karte: ['1 2 3', '8* . 4', '7 6 5'], start: [0, 0, 'O'], plaetze: [12, 0, 0] },
+  { name: 'Die Wendeltreppe', hinweis: 'Hoch hinauf und drüben wieder hinunter.',
+    karte: ['3 4 5', '2 . 4', '1 . 3*'], start: [0, 2, 'N'], plaetze: [10, 0, 0] },
 
   // ── 3: Unterprogramme ──
   { name: 'Der Helfer', hinweis: 'Zu wenig Plätze! Lege in P1 ab, was sich wiederholt (erst auf das P1-Feld klicken). Im Hauptprogramm ruft der Befehl P1 es auf.',
@@ -63,8 +63,8 @@ const LEVELS = [
     karte: ['2* 1 2*', '1 . 1', '2* 1 2*'], start: [0, 0, 'O'], plaetze: [1, 5, 0], loesung: ['1', 'ASSR1', ''] },
   { name: 'Schräg hinunter', hinweis: 'Das Muster: ein Schritt, Schalter, um die Ecke …',
     karte: ['1 1* . . .', '. 1 1* . .', '. . 1 1* .', '. . . 1 1*'], start: [0, 0, 'O'], plaetze: [1, 6, 0], loesung: ['1', 'VARVL1', ''] },
-  { name: 'Der Turm-Aufstieg', hinweis: 'Wendeltreppe mit Schaltern in den Ecken.',
-    karte: ['1 2 3*', '8 . 4', '7* 6 5*'], start: [0, 0, 'O'], plaetze: [1, 5, 0], loesung: ['1', 'SSAR1', ''] },
+  { name: 'Der Turm-Aufstieg', hinweis: 'Über den Turm und wieder hinunter – Schalter in den Ecken.',
+    karte: ['3* 4 5*', '2 . 4', '1 . 3*'], start: [0, 2, 'N'], plaetze: [1, 5, 0], loesung: ['1', 'SSAR1', ''] },
   { name: 'Die Bergstraße', hinweis: 'Schräg nach oben, der Schalter wartet ganz am Ende.',
     karte: ['1 2 . . .', '. 3 4 . .', '. . 5 6 .', '. . . 7 8*'], start: [0, 0, 'O'], plaetze: [1, 6, 0], loesung: ['1', 'SRSLA1', ''] },
   { name: 'Der lange Kamm', hinweis: 'Eine Schleife in P1, die für jeden Abstecher P2 ruft.',
@@ -72,6 +72,6 @@ const LEVELS = [
   { name: 'Die Zinnen', hinweis: 'Oben auf jeder Zinne ein Schalter – und dazwischen geht es tief hinunter.',
     karte: ['3* 1 3* 1 3* 1 3* 1 3*', '2 1 2 1 2 1 2 1 2'], start: [0, 1, 'O'], plaetze: [1, 4, 8], loesung: ['1', '2SV1', 'LSARRSLS'] },
   { name: 'Das große Finale', hinweis: 'Alles zusammen: Schleife, Helfer, Sprünge. Du schaffst das!',
-    karte: ['1 2 3 4*', '12 . . 5', '11 . . 6', '10* 9 8 7*'], start: [0, 0, 'O'], plaetze: [1, 4, 3], loesung: ['1', '2AR1', 'SSS'] },
+    karte: ['4* 5 6 7*', '3 . . 6', '2 . . 5', '1 . . 4*'], start: [0, 3, 'N'], plaetze: [1, 4, 3], loesung: ['1', '2AR1', 'SSS'] },
 ];
 if (typeof module !== 'undefined') module.exports = LEVELS;

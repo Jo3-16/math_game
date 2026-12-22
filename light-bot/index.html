@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schalter-Droide</title>
 <style>
-  :root { --g: 64px; --luecke: 6px; }
   * { box-sizing: border-box; }
   body { margin: 0; font: 18px/1.4 system-ui, sans-serif; color: #e6ecf5; background: #0b1020;
          display: flex; flex-direction: column; align-items: center; min-height: 100vh; transition: background 1s; }
-  body.hell { background: radial-gradient(circle at 50% 120px, #fff7c2 0, #e0a92c 30%, #5a4a1f 65%, #0b1020 100%); }
+  html { overflow-x: hidden; } /* Trümmer fliegen über den Rand hinaus */
+  body.hell { background: radial-gradient(circle at 38% 150px, #ffb347 0, #b8431a 22%, #4a1a12 50%, #0b1020 85%); }
   header { display: flex; gap: 16px; align-items: center; padding: 12px; }
   h1 { font-size: 22px; margin: 0; }
   button { font: inherit; color: inherit; background: #26304a; border: 2px solid #3d4a6b; border-radius: 10px;
@@ -17,30 +17,38 @@
   button:hover:not(:disabled) { border-color: #7fa8ff; }
   button:disabled { opacity: .35; cursor: default; }
 
-  #lampe { width: 110px; height: 55px; border-radius: 0 0 110px 110px; background: #333a4d; border: 3px solid #555e75;
-           border-top: 8px solid #555e75; transition: all .8s; }
-  .hell #lampe { background: #fff3a0; border-color: #ffd84a; box-shadow: 0 20px 120px 70px #ffe46b; }
-
   /* Brett links, Programm rechts; auf schmalen Bildschirmen untereinander */
-  #spiel { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 24px; }
-  #links { display: flex; flex-direction: column; align-items: center; min-width: 420px; }
-  #buehne { padding: 40px 30px 20px; }
-  #brett { position: relative; display: grid; gap: var(--luecke); }
-  .zelle { width: var(--g); height: var(--g); }
-  .kachel { position: relative; width: 100%; height: 100%; border-radius: 8px; display: grid; place-items: center; }
-  .hoehe { position: absolute; left: 5px; top: 1px; font-size: 15px; font-weight: bold; color: #fff; text-shadow: 0 0 3px #000; }
-  .schalter { width: 34px; height: 34px; border-radius: 50%; background: #3a2020; border: 4px solid #c0392b; transition: all .3s; }
-  .schalter.an { background: #ffe46b; border-color: #fff; box-shadow: 0 0 18px 8px #ffd84a; }
+  #spiel { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 40px; padding: 8px 24px 32px; }
+  #links { display: flex; flex-direction: column; align-items: center; }
+  #buehne { position: relative; min-width: 560px; min-height: 400px; padding: 170px 64px 64px; border-radius: 28px;
+            display: grid; place-items: center; border: 2px solid #2a3350; transition: background-color 1s, box-shadow 1s;
+            background: #070b18 radial-gradient(#ffffff26 1px, transparent 1.5px) 0 0 / 46px 46px;
+            box-shadow: inset 0 0 90px #000; }
+  .hell #buehne { background-color: #2a120c; box-shadow: inset 0 0 120px #ff7a1e77, 0 0 60px #ff6a1a55; }
+  /* Todesstern oben in der Spielfläche; --glut (0 bis 1) = Anteil der umgelegten Schalter */
+  #stern { position: absolute; top: 16px; left: 50%; margin-left: -65px; width: 130px; height: 130px; --glut: 0;
+           filter: drop-shadow(0 0 calc(var(--glut) * 26px) #ff3b1e); transition: filter .4s; }
+  #stern svg { width: 100%; height: 100%; display: block; }
+  #stern .glut { opacity: calc(var(--glut) * .75); transition: opacity .4s; }
+  #stern .laser { fill: #5dff8a; }
+  #knall { position: absolute; top: 81px; left: 50%; width: 0; height: 0; z-index: 6; pointer-events: none; }
+  #knall i { position: absolute; display: block; opacity: 0; }
 
-  #droide { position: absolute; width: var(--g); height: var(--g); transition: left .25s, top .25s; pointer-events: none; z-index: 5; }
-  #droide svg { position: absolute; left: 10px; top: 2px; width: 44px; height: 56px; }
-  #pfeil { position: absolute; left: 24px; top: 24px; width: 0; height: 0; border: 8px solid transparent;
-           border-bottom: 12px solid #ff9d2e; transform-origin: 8px 8px; }
+  #brett { position: relative; }
+  #brett > svg { display: block; }
+  .oben, .seite { stroke: #0b1020; stroke-width: 1.5; stroke-linejoin: round; }
+  .fuge { fill: none; stroke: #0b1020; stroke-width: 2.5; opacity: .55; }
+  .schalter { fill: #3a2020; stroke: #c0392b; stroke-width: 5; transition: all .3s; }
+  .schalter.an { fill: #ffe46b; stroke: #fff; filter: drop-shadow(0 0 12px #ffd84a); }
+
+  #droide { position: absolute; width: 144px; height: 144px; transition: left .25s, top .25s; pointer-events: none; }
+  #droide svg { position: absolute; left: 0; top: 0; width: 144px; height: 144px; overflow: visible; }
   .rums { animation: rums .25s; }
   @keyframes rums { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
-  #meldung { max-width: 560px; min-height: 3em; text-align: center; padding: 0 16px; }
-  #unten { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; padding: 12px; max-width: 420px; }
+  #meldung { max-width: 560px; min-height: 3em; text-align: center; padding: 0 16px; margin: 20px 0 0; }
+  #unten { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; padding: 24px; max-width: 440px;
+           background: #10162a; border: 2px solid #2a3350; border-radius: 28px; }
   #befehle, #knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
   #befehle button { width: 84px; }
   #befehle b { display: block; font-size: 26px; line-height: 1.2; }
@@ -51,11 +59,13 @@
   .plaetze { display: grid; grid-template-columns: repeat(6, 44px); gap: 5px; }
   .platz { width: 44px; height: 44px; padding: 0; font-size: 20px; font-weight: bold; background: #131a2e; border-style: dashed; }
   .platz.voll { background: #2f4a86; border-style: solid; }
+  .platz.ziel { border-color: #ff9d2e; border-style: solid; box-shadow: 0 0 0 3px #ff9d2e66; }
+  [draggable="true"] { cursor: grab; }
   .platz.jetzt { background: #ff9d2e; color: #000; border-color: #fff; }
 
   dialog { background: #161d33; color: inherit; border: 2px solid #ff9d2e; border-radius: 16px; padding: 24px; text-align: center; }
   dialog::backdrop { background: #0003; }
-  #siegDialog { margin-bottom: 40px; } /* unten, damit das Licht sichtbar bleibt */
+  #siegDialog { margin-bottom: 40px; } /* unten, damit die Explosion sichtbar bleibt */
   #liste { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 16px 0; }
   #liste button { width: 56px; height: 56px; padding: 0; }
   #liste .fertig { background: #2e6b3a; border-color: #6fd08a; }
@@ -68,8 +78,25 @@
 </header>
 <div id="spiel">
 <div id="links">
-  <div id="lampe"></div>
-  <div id="buehne"><div id="brett"></div></div>
+  <div id="buehne"><div id="stern"><svg viewBox="0 0 120 120">
+      <defs>
+        <radialGradient id="tsKugel" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#d3d8df"/><stop offset=".5" stop-color="#808894"/><stop offset="1" stop-color="#23272f"/></radialGradient>
+        <radialGradient id="tsSchuessel" cx=".42" cy=".38"><stop offset="0" stop-color="#20242b"/><stop offset=".65" stop-color="#4b525d"/><stop offset="1" stop-color="#9aa2ad"/></radialGradient>
+        <radialGradient id="tsGlut"><stop offset="0" stop-color="#fff2b0"/><stop offset=".35" stop-color="#ff7a1e"/><stop offset="1" stop-color="#c2180a" stop-opacity=".2"/></radialGradient>
+        <clipPath id="tsRund"><circle cx="60" cy="60" r="54"/></clipPath>
+      </defs>
+      <circle cx="60" cy="60" r="54" fill="url(#tsKugel)" stroke="#14171d" stroke-width="1.5"/>
+      <g clip-path="url(#tsRund)">
+        <path d="M6 24q54 9 108 0M6 36q54 11 108 0M6 48q54 13 108 0M6 76q54 13 108 0M6 88q54 11 108 0M6 100q54 9 108 0" fill="none" stroke="#0000002e" stroke-width="1"/>
+        <path d="M60 6q-16 54 0 108M82 10q-6 50 6 100M36 12q-22 48-6 98" fill="none" stroke="#00000022" stroke-width="1"/>
+        <path d="M4 62q56 15 112 0" fill="none" stroke="#1c2027" stroke-width="4"/>
+        <path d="M4 65q56 15 112 0" fill="none" stroke="#b7bec8" stroke-width=".8" opacity=".6"/>
+        <path d="M70 30h3M78 44h2M88 54h3M66 82h3M80 90h2M92 76h2M50 92h3M30 80h2M24 58h2M74 100h2" stroke="#ffe9a8" stroke-width="1.6"/>
+        <ellipse cx="42" cy="38" rx="17" ry="15" fill="url(#tsSchuessel)" stroke="#2b3038" stroke-width="1.2"/>
+        <circle cx="43.5" cy="39" r="3.4" fill="#15181e"/><circle class="laser" cx="43.5" cy="39" r="1.5"/>
+        <circle class="glut" cx="60" cy="60" r="56" fill="url(#tsGlut)"/>
+      </g>
+    </svg></div><div id="knall"></div><div id="brett"></div></div>
   <p id="meldung"></p>
 </div>
 <div id="unten">
@@ -92,7 +119,7 @@
   <button onclick="levelDialog.close()">Schließen</button>
 </dialog>
 <dialog id="siegDialog">
-  <h2>💡 Licht an – geschafft!</h2>
+  <h2>💥 Todesstern zerstört!</h2>
   <p id="siegText"></p>
   <button id="nochmal">Nochmal</button>
   <button id="weiter">Nächstes Level ▶</button>
@@ -102,10 +129,11 @@
 <script src="levels.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const G = 64 + 6; // Kachel + Lücke
-const BEF = { V: ['↑', 'Vor'], L: ['↶', 'Links'], R: ['↷', 'Rechts'], S: ['⤴', 'Sprung'], A: ['💡', 'Schalter'], 1: ['P1', 'Helfer 1'], 2: ['P2', 'Helfer 2'] };
+// Schrägansicht: +x läuft nach hinten rechts, +y nach vorn rechts, Höhe nach oben.
+const KW = 144, KH = 72, KZ = 30; // Kachelbreite, Kachelhöhe, Pixel je Höhenstufe
+const schraeg = (x, y, h) => [(x + y) * KW / 2, (y - x) * KH / 2 - h * KZ];
+const BEF = { V: ['↑', 'Vor'], L: ['↶', 'Links'], R: ['↷', 'Rechts'], S: ['⤴', 'Sprung'], A: ['🕹️', 'Schalter'], 1: ['P1', 'Helfer 1'], 2: ['P2', 'Helfer 2'] };
 const TEILE = ['main', 'p1', 'p2'];
-const ALLE_OFFEN = location.search.includes('alle'); // index.html?alle schaltet alle Level frei
 
 let stand = { fertig: [], prog: {} };
 try { stand = JSON.parse(localStorage.getItem('schalterdroide')) || stand; } catch {}
@@ -114,48 +142,98 @@ const sichern = () => { try { localStorage.setItem('schalterdroide', JSON.string
 let nr, lv, prog, aktiv, z, timer = null, schnell = false;
 const droide = Object.assign(document.createElement('div'), { id: 'droide' });
 
-// Kuppel-Droide: von vorn (S), von hinten (N), von der Seite (O, für W gespiegelt)
+// Knuffiger Kuppel-Droide: große Kuppel, großes Auge, kurze dicke Beine, Antenne.
+// Gezeichnet sind nur zwei Ansichten in einem 72×72-Feld (Standpunkt 36/52): von vorn (schaut nach vorn rechts)
+// und von hinten (schaut nach hinten rechts); die beiden linken Richtungen sind gespiegelt.
+// Der orange Pfeil zeigt genau auf das Feld, auf das er als Nächstes fährt.
 function droideSvg(dir) {
-  const k = 'stroke="#22314d" stroke-width="1.5"', blau = '#2563c9';
-  const kuppel = `<path d="M9 19a11 11 0 0 1 22 0z" fill="#c9d3e0" ${k}/><rect x="11" y="13" width="18" height="4" fill="${blau}"/>`;
-  const beine = `<rect x="3" y="19" width="6" height="23" rx="2" fill="#eef1f6" ${k}/><rect x="31" y="19" width="6" height="23" rx="2" fill="#eef1f6" ${k}/>
-    <rect x="1" y="40" width="10" height="6" rx="1" fill="${blau}" ${k}/><rect x="29" y="40" width="10" height="6" rx="1" fill="${blau}" ${k}/>`;
-  const rumpf = `<rect x="9" y="19" width="22" height="24" rx="3" fill="#f4f6fa" ${k}/>`;
-  let bild;
-  if (dir === 2) bild = beine + rumpf + kuppel + `<circle cx="20" cy="12" r="3.2" fill="#111"/><circle cx="27" cy="15" r="1.4" fill="#e33"/>
-    <rect x="13" y="23" width="14" height="5" fill="${blau}"/><rect x="17" y="31" width="6" height="9" fill="${blau}"/>`;
-  else if (dir === 0) bild = beine + rumpf + kuppel + `<path d="M14 24h12M14 30h12M14 36h12" stroke="${blau}" stroke-width="2"/>`;
-  else bild = `<g${dir === 3 ? ' transform="translate(40 0) scale(-1 1)"' : ''}>${rumpf}${kuppel}
-    <circle cx="29" cy="13" r="3" fill="#111"/><rect x="24" y="23" width="6" height="5" fill="${blau}"/>
-    <rect x="16" y="17" width="8" height="24" rx="2" fill="#eef1f6" ${k}/><rect x="13" y="40" width="14" height="6" rx="1" fill="${blau}" ${k}/></g>`;
-  return `<svg viewBox="0 0 40 48">${bild}</svg><div id="pfeil" style="transform:rotate(${dir * 90}deg) translateY(-28px)"></div>`;
+  const vorn = dir === 2 || dir === 3, spiegeln = dir === 0 || dir === 3, blau = '#2563c9';
+  const D = 'stroke="#1b2740" stroke-width="1.6" stroke-linejoin="round"';
+  const bein = ([x, y]) => `<rect x="${x - 4.5}" y="${y - 17}" width="9" height="17" rx="4" fill="url(#dkoerper)" ${D}/>
+    <circle cx="${x}" cy="${y - 12.5}" r="2" fill="${blau}"/>
+    <rect x="${x - 7.5}" y="${y - 3}" width="15" height="7.5" rx="3.5" fill="url(#dblau)" ${D}/>
+    <path d="M${x - 4} ${y - .7}h8" stroke="#bcd4ff" stroke-width="1" stroke-linecap="round"/>`;
+  const [hinten, davor] = vorn ? [[50, 44], [22, 58]] : [[22, 44], [50, 58]]; // die Beine stehen quer zur Blickrichtung
+  const vy = vorn ? 18 : -18, p = (t, q) => `${36 + 36 * t - vy * q * 2},${52 + vy * t + 36 * q / 2}`;
+  return `<svg viewBox="0 0 72 72">
+    <defs>
+      <linearGradient id="dkoerper"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#e6ebf2"/><stop offset="1" stop-color="#8f9cb1"/></linearGradient>
+      <radialGradient id="dkuppel" cx=".32" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#bcc7d6"/><stop offset="1" stop-color="#6f7d94"/></radialGradient>
+      <linearGradient id="dblau"><stop offset="0" stop-color="#5a97ff"/><stop offset="1" stop-color="#1b4aa0"/></linearGradient>
+    </defs>
+    <ellipse cx="36" cy="53" rx="22" ry="10" fill="#0006"/>
+    <g${spiegeln ? ' transform="translate(72 0) scale(-1 1)"' : ''}>
+    ${bein(hinten)}
+    <path d="M21 36v12a15 6 0 0 0 30 0v-12z" fill="url(#dkoerper)" ${D}/>
+    ${vorn
+      ? `<rect x="37" y="41.5" width="9.5" height="8" rx="2" fill="url(#dblau)"/><circle cx="39.8" cy="44.2" r="1.1" fill="#bcd4ff"/><circle cx="43.6" cy="44.2" r="1.1" fill="#ffd84a"/>
+         <path d="M39 47.3h5.5" stroke="#bcd4ff" stroke-width=".9" stroke-linecap="round"/><path d="M27 45h5.5M27 47.5h5.5M27 50h5.5" stroke="#55627a" stroke-width="1" stroke-linecap="round"/>`
+      : `<circle cx="27.5" cy="46" r="2.1" fill="url(#dblau)"/><circle cx="33.5" cy="47.8" r="2.1" fill="url(#dblau)"/>
+         <path d="M39.5 44h6M39.5 46.5h6M39.5 49h6" stroke="#55627a" stroke-width="1" stroke-linecap="round"/>`}
+    <path d="M36 20v-7" stroke="#1b2740" stroke-width="1.6"/><circle cx="36" cy="12" r="2.6" fill="#e33" ${D}/><circle cx="35.2" cy="11.2" r=".8" fill="#ffb3b3"/>
+    <path d="M20 36a16 17 0 0 1 32 0a16 6 0 0 1-32 0z" fill="url(#dkuppel)" ${D}/>
+    <path d="M21 38a16 6 0 0 0 30 0" fill="none" stroke="${blau}" stroke-width="4"/>
+    <path d="M22.5 37.3a16 6 0 0 0 13 4.6" fill="none" stroke="#7fb0ff" stroke-width="1"/>
+    <path d="M24.5 30.5a12 13 0 0 1 7.5-9.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+    ${vorn
+      ? `<circle cx="42" cy="28" r="6.6" fill="#c5cedb" ${D}/><circle cx="42" cy="28" r="4.9" fill="#10151f"/><circle cx="42" cy="28" r="3.1" fill="#3b82f6"/>
+         <circle cx="40.3" cy="26.3" r="1.6" fill="#fff"/><circle cx="43.6" cy="29.6" r=".7" fill="#bcd4ff"/><circle cx="30.5" cy="32" r="1.9" fill="#e33" stroke="#1b2740" stroke-width=".8"/>`
+      : `<rect x="26" y="23" width="9.5" height="7.5" rx="2.5" fill="url(#dblau)"/><rect x="38.5" y="25.5" width="5.5" height="4.5" rx="1.5" fill="#8f9cb1"/>`}
+    ${bein(davor)}
+    <polygon points="${p(.8, 0)} ${p(.52, .12)} ${p(.52, -.12)}" fill="#ff9d2e" stroke="#7a3d00"/>
+    </g></svg>`;
 }
 
 function melde(text) { $('meldung').textContent = text; }
 
-function baueBrett() {
-  const brett = $('brett');
-  brett.innerHTML = '';
-  brett.style.gridTemplateColumns = `repeat(${lv.breite}, var(--g))`;
-  lv.stufen = new Set(lv.felder.flat().filter(Boolean).map(f => f.h)).size > 1;
-  for (const zeile of lv.felder) for (let x = 0; x < lv.breite; x++) {
-    const f = zeile[x], zelle = document.createElement('div');
-    zelle.className = 'zelle';
-    if (f) {
-      const hell = Math.min(22 + f.h * 5, 80); // höher = heller
-      zelle.innerHTML = `<div class="kachel" style="background:hsl(215 30% ${hell}%);box-shadow:0 5px 0 hsl(215 30% ${hell - 14}%)">`
-        + (lv.stufen ? `<span class="hoehe">${f.h}</span>` : '') + (f.s >= 0 ? `<span class="schalter" data-s="${f.s}"></span>` : '') + '</div>';
-    }
-    brett.append(zelle);
-  }
-  brett.append(droide);
+// Eine Fuge je Stufe an beiden Seitenwänden – so lässt sich die Höhe abzählen.
+function fugen(cx, cy, h) {
+  let d = '';
+  for (let k = 1; k < h; k++) d += `M${cx - KW / 2} ${cy + k * KZ}l${KW / 2} ${KH / 2}l${KW / 2} ${-KH / 2}`;
+  return d && `<path class="fuge" d="${d}"/>`;
 }
 
+function baueBrett() {
+  const zellen = [];
+  lv.felder.forEach((zeile, y) => zeile.forEach((f, x) => f && zellen.push({ x, y, f })));
+  lv.stufen = new Set(zellen.map(c => c.f.h)).size > 1;
+  zellen.sort((a, b) => (a.y - a.x) - (b.y - b.x)); // hinten zuerst malen
+  // Bildausschnitt: alle Kacheln plus Platz für den Droiden auf der höchsten
+  const xs = zellen.map(c => schraeg(c.x, c.y, 0)[0]), oben = zellen.map(c => schraeg(c.x, c.y, c.f.h)[1]), unten = zellen.map(c => schraeg(c.x, c.y, 0)[1]);
+  const x0 = Math.min(...xs) - KW / 2, y0 = Math.min(...oben) - 120;
+  const breit = Math.max(...xs) + KW / 2 - x0, hoch = Math.max(...unten) + KH / 2 - y0;
+  lv.punkt = (x, y) => { const [px, py] = schraeg(x, y, E.feld(lv, x, y).h); return [px - x0, py - y0]; };
+
+  let svg = '';
+  for (const { x, y, f } of zellen) {
+    const [cx, cy] = lv.punkt(x, y), tief = f.h * KZ, hell = Math.min(30 + f.h * 4, 70);
+    svg += `<polygon class="seite" fill="hsl(215 30% ${hell - 14}%)" points="${cx - KW / 2},${cy} ${cx},${cy + KH / 2} ${cx},${cy + KH / 2 + tief} ${cx - KW / 2},${cy + tief}"/>`
+      + `<polygon class="seite" fill="hsl(215 30% ${hell - 22}%)" points="${cx},${cy + KH / 2} ${cx + KW / 2},${cy} ${cx + KW / 2},${cy + tief} ${cx},${cy + KH / 2 + tief}"/>`
+      + `<polygon class="oben" fill="hsl(215 30% ${hell}%)" points="${cx},${cy - KH / 2} ${cx + KW / 2},${cy} ${cx},${cy + KH / 2} ${cx - KW / 2},${cy}"/>`
+      + fugen(cx, cy, f.h)
+      + (f.s >= 0 ? `<ellipse class="schalter" data-s="${f.s}" cx="${cx}" cy="${cy}" rx="30" ry="15"/>` : '');
+  }
+  const brett = $('brett');
+  brett.innerHTML = `<svg width="${breit}" height="${hoch}">${svg}</svg>`;
+  lv.breit = breit; lv.hoch = hoch;
+  passeAn();
+  brett.append(droide); // ponytail: Droide liegt immer oben; echte Verdeckung hinter hohen Blöcken erst einbauen, wenn Level das brauchen
+}
+
+// ponytail: freier Platz grob geschätzt (Programm-Kasten rechts ~700 px mit Rändern, Kopf und Hinweis ~330 px)
+function passeAn() {
+  $('brett').style.zoom = Math.max(.45, Math.min(1, (innerWidth - 700) / lv.breit, (innerHeight - 330) / lv.hoch));
+}
+window.onresize = passeAn;
+
 function zeichneZustand() {
-  droide.style.left = z.x * G + 'px';
-  droide.style.top = z.y * G + 'px';
+  const [cx, cy] = lv.punkt(z.x, z.y);
+  droide.style.left = cx - 72 + 'px';
+  droide.style.top = cy - 104 + 'px';
   droide.innerHTML = droideSvg(z.dir);
-  document.querySelectorAll('.schalter').forEach(s => s.classList.toggle('an', !!(z.an >> s.dataset.s & 1)));
+  let an = 0;
+  document.querySelectorAll('.schalter').forEach(s => { const ist = !!(z.an >> s.dataset.s & 1); an += ist; s.classList.toggle('an', ist); });
+  $('stern').style.setProperty('--glut', an / lv.anzahl); // der Todesstern glüht mit jedem Schalter stärker
 }
 
 function zeichneProg() {
@@ -170,11 +248,34 @@ function zeichneProg() {
       const b = prog[teil][i], knopf = document.createElement('button');
       knopf.className = 'platz' + (b ? ' voll' : '');
       knopf.textContent = b ? BEF[b][0] : '';
-      knopf.title = b ? 'Klicken zum Entfernen' : '';
+      knopf.title = b ? 'Klicken: entfernen · Ziehen: verschieben' : '';
+      if (b) { knopf.draggable = true; knopf.ondragstart = e => zieheLos(e, { teil, i }); }
+      knopf.ondragover = e => e.preventDefault(); // erlaubt das Ablegen
+      knopf.ondragenter = () => knopf.classList.add('ziel');
+      knopf.ondragleave = () => knopf.classList.remove('ziel');
+      knopf.ondrop = e => { e.preventDefault(); ablegen(teil, i); };
       if (b) knopf.onclick = () => { zurueck(); prog[teil].splice(i, 1); merke(); };
       el.append(knopf);
     }
   });
+}
+
+// Ziehen & Ablegen: Befehle aus der Leiste an eine Stelle ziehen oder im Programm umsortieren (auch zwischen Haupt, P1, P2).
+let zieh = null; // { b } aus der Befehlsleiste oder { teil, i } aus einem Programm
+function zieheLos(e, was) { zieh = was; e.dataTransfer.setData('text/plain', ''); } // setData braucht Firefox
+document.addEventListener('dragend', () => { zieh = null; });
+
+function ablegen(teil, stelle) {
+  const was = zieh;
+  zieh = null;
+  if (!was) return;
+  zurueck();
+  const ziel = prog[teil], neu = was.b || was.teil !== teil;
+  if (neu && ziel.length >= lv.plaetze[TEILE.indexOf(teil)]) { zeichneProg(); return melde('Hier ist kein Platz mehr frei. Klicke einen Befehl an, um ihn zu entfernen.'); }
+  const b = was.b || prog[was.teil].splice(was.i, 1)[0];
+  ziel.splice(Math.min(stelle, ziel.length), 0, b);
+  aktiv = teil;
+  merke();
 }
 
 function zeichneBefehle() {
@@ -183,6 +284,8 @@ function zeichneBefehle() {
   for (const b of erlaubt) {
     const knopf = document.createElement('button');
     knopf.innerHTML = `<b>${BEF[b][0]}</b><small>${BEF[b][1]}</small>`;
+    knopf.draggable = true;
+    knopf.ondragstart = e => zieheLos(e, { b });
     knopf.onclick = () => {
       zurueck();
       if (prog[aktiv].length >= lv.plaetze[TEILE.indexOf(aktiv)]) return melde('Hier ist kein Platz mehr frei. Klicke einen Befehl an, um ihn zu entfernen.');
@@ -203,6 +306,9 @@ function zurueck() {
   clearInterval(timer); timer = null;
   z = E.start(lv);
   document.body.classList.remove('hell');
+  clearTimeout(siegTimer);
+  $('knall').innerHTML = '';
+  for (const el of [$('stern'), $('buehne')]) el.getAnimations().forEach(a => a.cancel());
   document.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt'));
   zeichneZustand();
   melde(lv.hinweis);
@@ -225,18 +331,98 @@ function los() {
   }, schnell ? 220 : 550);
 }
 
+// ── Explosion des Todessterns ──
+// Alles läuft über element.animate mit Verzögerung, damit zurueck() es jederzeit abbrechen kann.
+const ZUENDUNG = 750; // so lange zittert und glüht der Stern, dann knallt es
+let siegTimer;
+function explosion() {
+  const k = $('knall'), stern = $('stern'), zufall = (a, b) => a + Math.random() * (b - a);
+  const teil = (css, bilder, dauer, mehr = {}) => {
+    const e = document.createElement('i');
+    e.style.cssText = css;
+    k.append(e);
+    e.animate(bilder, { duration: dauer, delay: ZUENDUNG, fill: 'forwards', easing: 'cubic-bezier(.12,.7,.3,1)', ...mehr });
+  };
+  const rund = g => `width:${g}px;height:${g}px;margin:${-g / 2}px;border-radius:50%;`;
+
+  // 1. Der Stern zittert, glüht weiß auf und verschwindet im Blitz
+  const zittern = [];
+  for (let i = 0; i <= 12; i++) zittern.push({ transform: `translate(${zufall(-1, 1) * i / 2}px,${zufall(-1, 1) * i / 2}px) scale(${1 + i / 150})`, filter: `brightness(${1 + i * i / 24}) saturate(${1 - i / 14})` });
+  stern.animate(zittern, { duration: ZUENDUNG, fill: 'forwards', easing: 'ease-in' });
+  stern.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, delay: ZUENDUNG, fill: 'forwards' });
+
+  // 2. Blitz und Feuerball
+  teil(rund(60) + 'background:#fff;box-shadow:0 0 90px 70px #fff', [{ opacity: 1, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(7)', offset: .18 }, { opacity: 0, transform: 'scale(11)' }], 1000);
+  teil(rund(260) + 'background:radial-gradient(circle,#fff 0,#fff3b0 18%,#ffb02e 40%,#f0541a 58%,#8c1a08 70%,transparent 72%)',
+    [{ opacity: 1, transform: 'scale(.15)' }, { opacity: 1, transform: 'scale(1.1)', offset: .35 }, { opacity: 0, transform: 'scale(1.9)' }], 1900);
+  teil(rund(200) + 'background:radial-gradient(circle,#ffe9a8 0,#ff8a1e 45%,transparent 70%);filter:blur(6px)',
+    [{ opacity: .9, transform: 'scale(.3)' }, { opacity: .5, transform: 'scale(1.5)', offset: .4 }, { opacity: 0, transform: 'scale(2.3)' }], 2600);
+
+  // 3. Zwei Druckwellen als flache Ringe, leicht gegeneinander gekippt
+  for (const [farbe, kipp, warte] of [['#cfe8ff', -8, 60], ['#ffd9a0', 14, 220]])
+    teil(rund(120) + `border:5px solid ${farbe};box-shadow:0 0 18px 4px ${farbe},inset 0 0 18px 4px ${farbe}`,
+      [{ opacity: 1, transform: `rotate(${kipp}deg) scale(.1,.03)` }, { opacity: .9, transform: `rotate(${kipp}deg) scale(5,1.3)`, offset: .5 }, { opacity: 0, transform: `rotate(${kipp}deg) scale(9,2.4)` }],
+      1700, { delay: ZUENDUNG + warte, easing: 'cubic-bezier(.05,.6,.2,1)' });
+
+  // 4. Trümmer: kantige graue Brocken, die sich drehen und nach außen fliegen
+  for (let i = 0; i < 46; i++) {
+    const w = zufall(0, Math.PI * 2), weit = zufall(160, 620), g = zufall(5, 17), grau = Math.round(zufall(35, 75));
+    const ecken = `polygon(${zufall(0, 30)}% 0,100% ${zufall(10, 45)}%,${zufall(60, 100)}% 100%,0 ${zufall(55, 100)}%)`;
+    teil(`width:${g}px;height:${g * zufall(.6, 1.3)}px;margin:${-g / 2}px;background:linear-gradient(135deg,hsl(215 8% ${grau}%),hsl(20 30% ${grau / 3}%));clip-path:${ecken}`,
+      [{ opacity: 1, transform: 'translate(0,0) rotate(0)' }, { opacity: 1, offset: .7 }, { opacity: 0, transform: `translate(${Math.cos(w) * weit}px,${Math.sin(w) * weit * .8}px) rotate(${zufall(-720, 720)}deg)` }],
+      zufall(1500, 2900));
+  }
+  // 5. Funken: klein, hell, schnell
+  for (let i = 0; i < 70; i++) {
+    const w = zufall(0, Math.PI * 2), weit = zufall(120, 700), g = zufall(2, 5);
+    teil(rund(g) + `background:#fff6c9;box-shadow:0 0 ${g * 2}px ${g / 2}px #ffb02e`,
+      [{ opacity: 1, transform: 'translate(0,0)' }, { opacity: 0, transform: `translate(${Math.cos(w) * weit}px,${Math.sin(w) * weit * .8}px)` }], zufall(600, 1700));
+  }
+  // 6. Die Spielfläche bebt
+  const beben = [];
+  for (let i = 10; i >= 0; i--) beben.push({ transform: `translate(${zufall(-1, 1) * i}px,${zufall(-1, 1) * i}px)` });
+  $('buehne').animate(beben, { duration: 650, delay: ZUENDUNG });
+  donner();
+}
+
+// Explosions-Geräusch aus Rauschen und einem tiefen, abfallenden Ton – ohne Sounddatei.
+function donner() {
+  try {
+    const ac = new AudioContext(), t = ac.currentTime + ZUENDUNG / 1000, dauer = 2.2;
+    const puffer = ac.createBuffer(1, ac.sampleRate * dauer, ac.sampleRate), daten = puffer.getChannelData(0);
+    for (let i = 0; i < daten.length; i++) daten[i] = (Math.random() * 2 - 1) * (1 - i / daten.length) ** 2;
+    const rauschen = ac.createBufferSource(), filter = ac.createBiquadFilter(), laut = ac.createGain();
+    rauschen.buffer = puffer;
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1800, t);
+    filter.frequency.exponentialRampToValueAtTime(90, t + dauer);
+    laut.gain.setValueAtTime(.9, t);
+    laut.gain.exponentialRampToValueAtTime(.001, t + dauer);
+    rauschen.connect(filter).connect(laut).connect(ac.destination);
+    rauschen.start(t);
+    const bass = ac.createOscillator(), bassLaut = ac.createGain();
+    bass.frequency.setValueAtTime(110, t);
+    bass.frequency.exponentialRampToValueAtTime(28, t + 1.2);
+    bassLaut.gain.setValueAtTime(.8, t);
+    bassLaut.gain.exponentialRampToValueAtTime(.001, t + 1.4);
+    bass.connect(bassLaut).connect(ac.destination);
+    bass.start(t);
+    bass.stop(t + 1.5);
+    setTimeout(() => ac.close(), 4000);
+  } catch {} // ohne Ton geht es auch
+}
+
 function sieg() {
-  document.body.classList.add('hell');
+  explosion();
+  siegTimer = setTimeout(() => document.body.classList.add('hell'), ZUENDUNG);
   if (!stand.fertig.includes(lv.name)) stand.fertig.push(lv.name);
   sichern();
   zeichneWahl();
   const letztes = nr === LEVELS.length - 1;
   $('siegText').textContent = letztes ? 'Du hast alle Level gelöst. Du bist ein echter Programmierer!' : `Level ${nr + 1} „${lv.name}“ ist gelöst.`;
   $('weiter').hidden = letztes;
-  setTimeout(() => $('siegDialog').showModal(), 1500);
+  setTimeout(() => $('siegDialog').showModal(), 3400);
 }
-
-const offen = i => ALLE_OFFEN || i === 0 || stand.fertig.includes(LEVELS[i].name) || stand.fertig.includes(LEVELS[i - 1].name);
 
 function zeichneWahl() {
   $('wahl').textContent = `Level ${nr + 1} von ${LEVELS.length}: ${lv.name} ▾`;
@@ -245,7 +431,6 @@ function zeichneWahl() {
     const knopf = document.createElement('button');
     knopf.textContent = i + 1;
     knopf.title = l.name;
-    knopf.disabled = !offen(i);
     knopf.className = stand.fertig.includes(l.name) ? 'fertig' : '';
     knopf.onclick = () => { $('levelDialog').close(); ladeNr(i); };
     $('liste').append(knopf);
