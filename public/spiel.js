@@ -382,7 +382,9 @@ $('antwort-form').onsubmit = event => {
       merkeStelle();
     }
     ton('falsch');
-    meldung("Leider nicht – versuch's nochmal!", 'falsch');
+    meldung(aufgabe.genau !== undefined && istRichtig(eingabe, aufgabe.genau)
+      ? 'Genau gerechnet – aber gefragt ist der Überschlag: erst beide Zahlen runden, dann rechnen!'
+      : "Leider nicht – versuch's nochmal!", 'falsch');
     if (fehlversuche >= TIPP_AB) $('tipp').hidden = false;
     $('antwort').value = '';
     $('antwort-rest').value = '';
@@ -748,7 +750,7 @@ function rennenEnde() {
   $('overlay-symbol').classList.toggle('gold', neu);
   $('overlay-titel').textContent = neu ? 'Neuer Rekord!' : 'Zeit um!';
   $('overlay-sterne').textContent = '';
-  $('overlay-text').textContent = `${geloest} Aufgaben in 2 Minuten – ${name}.`
+  $('overlay-text').textContent = `${geloest} Aufgaben in ${ZEITRENNEN_SEKUNDEN / 60} Minuten – ${name}.`
     + (neu ? (alt ? ` Dein alter Rekord war ${alt}.` : '') : alt ? ` Dein Rekord: ${alt}. Beim nächsten Mal knackst du ihn!` : '');
   $('overlay-belohnung').hidden = true;
   $('overlay').hidden = false;

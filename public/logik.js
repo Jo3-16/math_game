@@ -243,7 +243,7 @@ export function rechneMitRest(rechnung) {
 export const RECHENART_NAMEN = {
   mal: 'Malnehmen', geteilt: 'Teilen', rest: 'Teilen mit Rest', plusminus: 'Plus & Minus',
   einheiten: 'Größen & Einheiten', raetsel: 'Bonus-Rätsel', logik: 'Logik-Rätsel', uhrzeit: 'Uhrzeiten', geld: 'Geld',
-  malgross: 'Großes Malnehmen', runden: 'Runden & Überschlagen',
+  malgross: 'Großes Malnehmen', runden: 'Runden & Überschlagen', liter: 'Liter & Milliliter',
 };
 
 // Antworten in zwei Feldern: Lösung in Minuten bzw. Cent, eingegeben als Stunden : Minuten bzw. Euro , Cent.
@@ -290,6 +290,7 @@ export const SIMULATOR_ARTEN = [
   { id: 'plusminus', name: 'Plus & Minus' },
   { id: 'runden', name: 'Runden & Überschlagen' },
   { id: 'einheiten', name: 'Größen & Einheiten' },
+  { id: 'liter', name: 'Liter & Milliliter' },
   { id: 'logik', name: 'Logik-Rätsel' },
   { id: 'uhrzeit', name: 'Uhrzeiten' },
   { id: 'geld', name: 'Geld' },
@@ -380,6 +381,67 @@ export function erzeugeAufgabe(art, zufall = Math.random) {
       ['Das Seil einer Ewok-Falle', ['ewoks/']], ['Eine Antenne des Y-Wings', ['y-wing/']], ['Ein Metallträger, den Chewbacca schleppt,', ['chewbacca/']],
     ]);
     return { art, geschichte: `${ding} ist ${m} Meter und ${cm} Zentimeter lang.`, frage: 'Wie viele Zentimeter sind das?', bild, rechnung: `${m} * 100 + ${cm}`, loesung: m * 100 + cm, tipp: 'Ein Meter hat 100 Zentimeter. Erst die Meter umrechnen, dann die Zentimeter dazu.' };
+  }
+  if (art === 'liter') {
+    // Antwort immer in Millilitern – Brüche und Kommazahlen stehen nur im Text, gerechnet wird mit ganzen Zahlen.
+    const BRUCH = { 250: '¼', 500: '½', 750: '¾' }, KOMMA = { 250: '25', 500: '5', 750: '75' };
+    const TEIL = { 250: '1000 / 4', 500: '1000 / 2', 750: '1000 / 4 * 3' };
+    const menge = (maxLiter, alsBruch) => {
+      const l = zahl(zufall, 0, maxLiter), t = eins(zufall, [250, 500, 750]);
+      return { ml: l * 1000 + t, text: `${alsBruch ? (l || '') + BRUCH[t] : `${l},${KOMMA[t]}`} Liter`,
+        rechnung: l ? `${l} * 1000 + ${t}` : TEIL[t] };
+    };
+    const liter = 'Ein Liter hat 1000 Milliliter.';
+    const typ = zahl(zufall, 0, 4);
+    if (typ < 2) {
+      const m = menge(3, typ === 0);
+      const [geschichte, bild] = eins(zufall, [
+        [`Tante Beru füllt ${m.text} blaue Milch in eine Kanne.`, ['tatooine/']],
+        [`Der Wirt der Kantine von Mos Eisley schenkt ${m.text} Jawa-Saft aus.`, ['mos-eisley-kantine/']],
+        [`Yoda kocht ${m.text} Wurzelsuppe für Luke.`, ['dagobah/']],
+        [`R2-D2 füllt ${m.text} Kühlmittel in den X-Wing.`, ['r2-d2']],
+        [`Die Ewoks tragen ${m.text} Beerensaft zum Fest.`, ['ewoks/']],
+        [`Chewbacca kippt ${m.text} Öl in den Antrieb des Falken.`, ['chewbacca/']],
+      ]);
+      return { art, geschichte, frage: 'Wie viele Milliliter sind das?', bild, rechnung: m.rechnung, loesung: m.ml,
+        tipp: typ === 0
+          ? `${liter} Ein halber Liter die Hälfte davon ist. Für Viertel durch 4 du teilst – drei Viertel dreimal so viel sind.`
+          : `${liter} Vor dem Komma die ganzen Liter stehen. Dahinter: ,5 ein halber Liter ist, ,25 ein Viertel, ,75 drei Viertel.` };
+    }
+    if (typ === 2) {
+      const l = zahl(zufall, 1, 9), ml = zahl(zufall, 1, 19) * 50;
+      const [geschichte, bild] = eins(zufall, [
+        [`Im Wassertank der Feuchtfarm sind noch ${l} Liter und ${ml} Milliliter.`, ['tatooine/']],
+        [`Han Solo tankt ${l} Liter und ${ml} Milliliter Spezialtreibstoff nach.`, ['millennium-falcon/']],
+        [`Im Kessel der Ewoks blubbern ${l} Liter und ${ml} Milliliter Suppe.`, ['ewoks/']],
+        [`Die Rebellen schmelzen auf Hoth ${l} Liter und ${ml} Milliliter Schnee zu Trinkwasser.`, ['hoth/']],
+      ]);
+      return { art, geschichte, frage: 'Wie viele Milliliter sind das zusammen?', bild, rechnung: `${l} * 1000 + ${ml}`, loesung: l * 1000 + ml,
+        tipp: `${liter} Erst die Liter umrechnen, dann die Milliliter dazu.` };
+    }
+    if (typ === 3) {
+      let a, b;
+      do { a = menge(2, true); b = menge(2, false); } while (a.ml + b.ml === 1000); // sonst stünde die Lösung im Tipp
+      const [geschichte, bild] = eins(zufall, [
+        [`In der Kantine von Mos Eisley stehen zwei Krüge: In einem sind ${a.text} Saft, im anderen ${b.text}.`, ['mos-eisley-kantine/']],
+        [`Luke hat ${a.text} Wasser in der Flasche, Leia hat ${b.text}.`, ['leia/', 'luke-skywalker/']],
+        [`Yoda gießt ${a.text} Sumpfwasser in den Topf und danach noch ${b.text}.`, ['dagobah/']],
+        [`In Jabbas Palast bringt ein Diener ${a.text} Saft und dann noch ${b.text}.`, ['jabbas-palast/']],
+      ]);
+      return { art, geschichte, frage: 'Wie viele Milliliter sind das zusammen?', bild, rechnung: `${a.ml} + ${b.ml}`, loesung: a.ml + b.ml,
+        tipp: `${liter} Beide Mengen erst in Milliliter umrechnen, dann zusammenzählen du musst.` };
+    }
+    const glas = eins(zufall, [250, 500]);
+    let m;
+    do m = menge(3, zufall() < 0.5); while (m.ml % glas || m.ml === glas);
+    const [geschichte, frage, bild] = eins(zufall, [
+      [`Der Wirt der Kantine hat ${m.text} blaue Milch. In jedes Glas füllt er ${glas} Milliliter.`, 'Wie viele Gläser kann er füllen?', ['mos-eisley-kantine/']],
+      [`Yoda hat ${m.text} Wurzelsuppe gekocht. In jede Schale passen ${glas} Milliliter.`, 'Wie viele Schalen kann er füllen?', ['dagobah/']],
+      [`Die Ewoks haben ${m.text} Beerensaft. In jeden Becher passen ${glas} Milliliter.`, 'Wie viele Becher können sie füllen?', ['ewoks/']],
+      [`Tante Beru hat ${m.text} blaue Milch. In jeden Becher gießt sie ${glas} Milliliter.`, 'Wie viele Becher kann sie füllen?', ['tatooine/']],
+    ]);
+    return { art, geschichte, frage, bild, rechnung: `${m.ml} / ${glas}`, loesung: m.ml / glas,
+      tipp: 'Erst die Liter in Milliliter umrechnen. Dann schauen du musst, wie oft die kleine Menge hineinpasst.' };
   }
   if (art === 'uhrzeit') {
     const typ = zahl(zufall, 0, 2), d = zahl(zufall, 3, 19) * 5; // Flugdauer 15–95 Minuten
@@ -477,9 +539,11 @@ export function erzeugeAufgabe(art, zufall = Math.random) {
         rechnung: n % s >= s / 2 ? `${n} + ${s - (n % s)}` : `${n} - ${n % s}`, loesung: r,
         tipp: `Auf die ${davor} du schaust. Bei 0 bis 4 abrunden, bei 5 bis 9 aufrunden du musst.` };
     }
+    // Überschlag und genaues Ergebnis höchstens 40 auseinander – sonst verwirrt es (251 - 149: 200 statt 102).
+    const weit = (a, b) => Math.abs(typ === 2 ? auf(a, 100) + auf(b, 100) - a - b : auf(a, 100) - auf(b, 100) - a + b) > 40;
     let a, b;
-    if (typ === 2) do { a = zahl(zufall, 101, 849); b = zahl(zufall, 101, 849); } while (a % 100 === 0 || b % 100 === 0 || auf(a, 100) + auf(b, 100) > MAX_PLUSMINUS);
-    else do { a = zahl(zufall, 251, 949); b = zahl(zufall, 101, a - 100); } while (a % 100 === 0 || b % 100 === 0 || auf(a, 100) <= auf(b, 100));
+    if (typ === 2) do { a = zahl(zufall, 101, 849); b = zahl(zufall, 101, 849); } while (a % 100 === 0 || b % 100 === 0 || auf(a, 100) + auf(b, 100) > MAX_PLUSMINUS || weit(a, b));
+    else do { a = zahl(zufall, 251, 949); b = zahl(zufall, 101, a - 100); } while (a % 100 === 0 || b % 100 === 0 || auf(a, 100) <= auf(b, 100) || weit(a, b));
     const ra = auf(a, 100), rb = auf(b, 100);
     const [geschichte, frage, bild] = typ === 2 ? eins(zufall, [
       [`Am Morgen landen ${a} Rebellen auf Yavin 4, am Abend noch ${b}.`, 'Überschlage: Ungefähr wie viele Rebellen sind es zusammen?', ['yavin-4/']],
@@ -492,6 +556,7 @@ export function erzeugeAufgabe(art, zufall = Math.random) {
     ]);
     return { art, geschichte, frage: `${frage} Runde dafür beide Zahlen auf Hunderter.`, bild,
       rechnung: typ === 2 ? `${ra} + ${rb}` : `${ra} - ${rb}`, loesung: typ === 2 ? ra + rb : ra - rb,
+      genau: typ === 2 ? a + b : a - b, // für die Meldung „erst runden, dann rechnen“
       tipp: `Erst beide Zahlen auf volle Hunderter runden – bei 50 und mehr aufrunden. Dann mit den runden Zahlen ${typ === 2 ? 'plus' : 'minus'} rechnen du musst.` };
   }
   if (art === 'logik') {
@@ -591,7 +656,7 @@ export const MAX_PLUSMINUS = 999;
 // Zahlenraum je Aufgabe: reine Plus/Minus-Aufgaben bis 999, Einheiten bis 9999, Geld bis 200 € (in Cent), alles andere bis 500.
 export function maxFuer(aufgabe) {
   if (aufgabe.art === 'geld') return MAX_GELD;
-  if (['einheiten', 'uhrzeit'].includes(aufgabe.art)) return MAX_EINHEITEN;
+  if (['einheiten', 'uhrzeit', 'liter'].includes(aufgabe.art)) return MAX_EINHEITEN;
   const arten = rechenarten(aufgabe);
   return arten.length === 1 && ['plusminus', 'runden'].includes(arten[0]) ? MAX_PLUSMINUS : MAX_ZAHL;
 }
@@ -634,7 +699,7 @@ export function naechsteSimStufe(anzahl) {
 }
 
 // Zeitrennen: so viele Aufgaben wie möglich in dieser Zeit; der Rekord je Rechenart steht in simulatorZeitrekord.
-export const ZEITRENNEN_SEKUNDEN = 120;
+export const ZEITRENNEN_SEKUNDEN = 300;
 export function mitSimRekord(stand, art, anzahl) {
   const alt = stand.simulatorZeitrekord?.[art] ?? 0;
   if (anzahl <= alt) return { stand, neu: false, alt };
@@ -651,6 +716,7 @@ export function antwortOptionen(aufgabe, zufall = Math.random) {
   else if (aufgabe.format === 'uhrzeit') schritte = [5, 10, 60];
   else if (aufgabe.art === 'runden') schritte = loesung % 100 ? [10, 20, 100] : [100, 200, 10];
   else if (aufgabe.art === 'einheiten') schritte = [1, 10, 100, 1000];
+  else if (aufgabe.art === 'liter' && loesung >= 100) schritte = [50, 250, 500]; // typische Verwechslungen: Viertel, Hälfte
   else if (/^\d+ \* \d+$/.test(aufgabe.rechnung ?? '')) schritte = [...zahlen, 10]; // Nachbarn in der Reihe statt ±1
   const kandidaten = [];
   if (rest !== undefined) {

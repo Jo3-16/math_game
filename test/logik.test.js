@@ -330,6 +330,7 @@ test('runden und großes Malnehmen: Werte stimmen', () => {
   for (let i = 0; i < 300; i++) {
     const r = erzeugeAufgabe('runden', zufall);
     assert.ok(r.loesung % 10 === 0 && r.loesung <= 999, r.rechnung);
+    if (r.genau !== undefined) assert.ok(Math.abs(r.loesung - r.genau) <= 40, `${r.geschichte} ${r.loesung} vs ${r.genau}`);
     const m = erzeugeAufgabe('malgross', zufall);
     assert.ok(m.loesung <= 500 && Number(m.rechnung.split(' * ')[0]) > 10, m.rechnung);
   }
@@ -359,4 +360,16 @@ test('antwortOptionen: vier verschiedene Antworten, genau eine richtig, alle sin
       assert.ok(o.every(k => k.loesung >= 0 && (a.rest === undefined || k.rest > 0)), `${art}: ${text}`);
     }
   }
+});
+
+test('liter im simulator: Brüche und Kommazahlen ergeben die richtigen Milliliter', () => {
+  let x = 13;
+  const zufall = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+  const aufgaben = Array.from({ length: 400 }, () => erzeugeAufgabe('liter', zufall));
+  const ml = { '¼ Liter': 250, '½ Liter': 500, '¾ Liter': 750, '1½ Liter': 1500, '0,75 Liter': 750, '1,5 Liter': 1500, '2,25 Liter': 2250 };
+  for (const [text, wert] of Object.entries(ml)) {
+    const a = aufgaben.find(a => a.frage === 'Wie viele Milliliter sind das?' && a.geschichte.includes(` ${text} `));
+    assert.equal(a?.loesung, wert, text);
+  }
+  assert.ok(aufgaben.every(a => Number.isInteger(a.loesung) && a.loesung > 1 && !/\d\.\d|undefined|NaN/.test(a.geschichte)));
 });
