@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schalter-Droide</title>
+<style>
+  :root { --g: 64px; --luecke: 6px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 18px/1.4 system-ui, sans-serif; color: #e6ecf5; background: #0b1020;
+         display: flex; flex-direction: column; align-items: center; min-height: 100vh; transition: background 1s; }
+  body.hell { background: radial-gradient(circle at 50% 120px, #fff7c2 0, #e0a92c 30%, #5a4a1f 65%, #0b1020 100%); }
+  header { display: flex; gap: 16px; align-items: center; padding: 12px; }
+  h1 { font-size: 22px; margin: 0; }
+  button { font: inherit; color: inherit; background: #26304a; border: 2px solid #3d4a6b; border-radius: 10px;
+           padding: 6px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #7fa8ff; }
+  button:disabled { opacity: .35; cursor: default; }
+
+  #lampe { width: 110px; height: 55px; border-radius: 0 0 110px 110px; background: #333a4d; border: 3px solid #555e75;
+           border-top: 8px solid #555e75; transition: all .8s; }
+  .hell #lampe { background: #fff3a0; border-color: #ffd84a; box-shadow: 0 20px 120px 70px #ffe46b; }
+
+  /* Brett links, Programm rechts; auf schmalen Bildschirmen untereinander */
+  #spiel { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 24px; }
+  #links { display: flex; flex-direction: column; align-items: center; min-width: 420px; }
+  #buehne { padding: 40px 30px 20px; }
+  #brett { position: relative; display: grid; gap: var(--luecke); }
+  .zelle { width: var(--g); height: var(--g); }
+  .kachel { position: relative; width: 100%; height: 100%; border-radius: 8px; display: grid; place-items: center; }
+  .hoehe { position: absolute; left: 5px; top: 1px; font-size: 15px; font-weight: bold; color: #fff; text-shadow: 0 0 3px #000; }
+  .schalter { width: 34px; height: 34px; border-radius: 50%; background: #3a2020; border: 4px solid #c0392b; transition: all .3s; }
+  .schalter.an { background: #ffe46b; border-color: #fff; box-shadow: 0 0 18px 8px #ffd84a; }
+
+  #droide { position: absolute; width: var(--g); height: var(--g); transition: left .25s, top .25s; pointer-events: none; z-index: 5; }
+  #droide svg { position: absolute; left: 10px; top: 2px; width: 44px; height: 56px; }
+  #pfeil { position: absolute; left: 24px; top: 24px; width: 0; height: 0; border: 8px solid transparent;
+           border-bottom: 12px solid #ff9d2e; transform-origin: 8px 8px; }
+  .rums { animation: rums .25s; }
+  @keyframes rums { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  #meldung { max-width: 560px; min-height: 3em; text-align: center; padding: 0 16px; }
+  #unten { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; padding: 12px; max-width: 420px; }
+  #befehle, #knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
+  #befehle button { width: 84px; }
+  #befehle b { display: block; font-size: 26px; line-height: 1.2; }
+  #befehle small { font-size: 12px; opacity: .8; }
+  .prog { border: 2px solid #2a3350; border-radius: 12px; padding: 8px 10px; cursor: pointer; }
+  .prog.aktiv { border-color: #ff9d2e; background: #161d33; }
+  .prog h3 { margin: 0 0 6px; font-size: 14px; font-weight: normal; opacity: .8; }
+  .plaetze { display: grid; grid-template-columns: repeat(6, 44px); gap: 5px; }
+  .platz { width: 44px; height: 44px; padding: 0; font-size: 20px; font-weight: bold; background: #131a2e; border-style: dashed; }
+  .platz.voll { background: #2f4a86; border-style: solid; }
+  .platz.jetzt { background: #ff9d2e; color: #000; border-color: #fff; }
+
+  dialog { background: #161d33; color: inherit; border: 2px solid #ff9d2e; border-radius: 16px; padding: 24px; text-align: center; }
+  dialog::backdrop { background: #0003; }
+  #siegDialog { margin-bottom: 40px; } /* unten, damit das Licht sichtbar bleibt */
+  #liste { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 16px 0; }
+  #liste button { width: 56px; height: 56px; padding: 0; }
+  #liste .fertig { background: #2e6b3a; border-color: #6fd08a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🤖 Schalter-Droide</h1>
+  <button id="wahl"></button>
+</header>
+<div id="spiel">
+<div id="links">
+  <div id="lampe"></div>
+  <div id="buehne"><div id="brett"></div></div>
+  <p id="meldung"></p>
+</div>
+<div id="unten">
+  <div id="befehle"></div>
+  <div class="prog"><h3>Hauptprogramm</h3><div class="plaetze" id="main"></div></div>
+  <div class="prog"><h3>P1 – Helfer 1</h3><div class="plaetze" id="p1"></div></div>
+  <div class="prog"><h3>P2 – Helfer 2</h3><div class="plaetze" id="p2"></div></div>
+  <div id="knoepfe">
+    <button id="los">▶ Start</button>
+    <button id="halt">⏹ Zurück auf Anfang</button>
+    <button id="tempo">🐢 Langsam</button>
+    <button id="leeren">🗑 Alles löschen</button>
+  </div>
+</div>
+</div>
+
+<dialog id="levelDialog">
+  <strong>Level wählen</strong>
+  <div id="liste"></div>
+  <button onclick="levelDialog.close()">Schließen</button>
+</dialog>
+<dialog id="siegDialog">
+  <h2>💡 Licht an – geschafft!</h2>
+  <p id="siegText"></p>
+  <button id="nochmal">Nochmal</button>
+  <button id="weiter">Nächstes Level ▶</button>
+</dialog>
+
+<script src="engine.js"></script>
+<script src="levels.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const G = 64 + 6; // Kachel + Lücke
+const BEF = { V: ['↑', 'Vor'], L: ['↶', 'Links'], R: ['↷', 'Rechts'], S: ['⤴', 'Sprung'], A: ['💡', 'Schalter'], 1: ['P1', 'Helfer 1'], 2: ['P2', 'Helfer 2'] };
+const TEILE = ['main', 'p1', 'p2'];
+const ALLE_OFFEN = location.search.includes('alle'); // index.html?alle schaltet alle Level frei
+
+let stand = { fertig: [], prog: {} };
+try { stand = JSON.parse(localStorage.getItem('schalterdroide')) || stand; } catch {}
+const sichern = () => { try { localStorage.setItem('schalterdroide', JSON.stringify(stand)); } catch {} };
+
+let nr, lv, prog, aktiv, z, timer = null, schnell = false;
+const droide = Object.assign(document.createElement('div'), { id: 'droide' });
+
+// Kuppel-Droide: von vorn (S), von hinten (N), von der Seite (O, für W gespiegelt)
+function droideSvg(dir) {
+  const k = 'stroke="#22314d" stroke-width="1.5"', blau = '#2563c9';
+  const kuppel = `<path d="M9 19a11 11 0 0 1 22 0z" fill="#c9d3e0" ${k}/><rect x="11" y="13" width="18" height="4" fill="${blau}"/>`;
+  const beine = `<rect x="3" y="19" width="6" height="23" rx="2" fill="#eef1f6" ${k}/><rect x="31" y="19" width="6" height="23" rx="2" fill="#eef1f6" ${k}/>
+    <rect x="1" y="40" width="10" height="6" rx="1" fill="${blau}" ${k}/><rect x="29" y="40" width="10" height="6" rx="1" fill="${blau}" ${k}/>`;
+  const rumpf = `<rect x="9" y="19" width="22" height="24" rx="3" fill="#f4f6fa" ${k}/>`;
+  let bild;
+  if (dir === 2) bild = beine + rumpf + kuppel + `<circle cx="20" cy="12" r="3.2" fill="#111"/><circle cx="27" cy="15" r="1.4" fill="#e33"/>
+    <rect x="13" y="23" width="14" height="5" fill="${blau}"/><rect x="17" y="31" width="6" height="9" fill="${blau}"/>`;
+  else if (dir === 0) bild = beine + rumpf + kuppel + `<path d="M14 24h12M14 30h12M14 36h12" stroke="${blau}" stroke-width="2"/>`;
+  else bild = `<g${dir === 3 ? ' transform="translate(40 0) scale(-1 1)"' : ''}>${rumpf}${kuppel}
+    <circle cx="29" cy="13" r="3" fill="#111"/><rect x="24" y="23" width="6" height="5" fill="${blau}"/>
+    <rect x="16" y="17" width="8" height="24" rx="2" fill="#eef1f6" ${k}/><rect x="13" y="40" width="14" height="6" rx="1" fill="${blau}" ${k}/></g>`;
+  return `<svg viewBox="0 0 40 48">${bild}</svg><div id="pfeil" style="transform:rotate(${dir * 90}deg) translateY(-28px)"></div>`;
+}
+
+function melde(text) { $('meldung').textContent = text; }
+
+function baueBrett() {
+  const brett = $('brett');
+  brett.innerHTML = '';
+  brett.style.gridTemplateColumns = `repeat(${lv.breite}, var(--g))`;
+  lv.stufen = new Set(lv.felder.flat().filter(Boolean).map(f => f.h)).size > 1;
+  for (const zeile of lv.felder) for (let x = 0; x < lv.breite; x++) {
+    const f = zeile[x], zelle = document.createElement('div');
+    zelle.className = 'zelle';
+    if (f) {
+      const hell = Math.min(22 + f.h * 5, 80); // höher = heller
+      zelle.innerHTML = `<div class="kachel" style="background:hsl(215 30% ${hell}%);box-shadow:0 5px 0 hsl(215 30% ${hell - 14}%)">`
+        + (lv.stufen ? `<span class="hoehe">${f.h}</span>` : '') + (f.s >= 0 ? `<span class="schalter" data-s="${f.s}"></span>` : '') + '</div>';
+    }
+    brett.append(zelle);
+  }
+  brett.append(droide);
+}
+
+function zeichneZustand() {
+  droide.style.left = z.x * G + 'px';
+  droide.style.top = z.y * G + 'px';
+  droide.innerHTML = droideSvg(z.dir);
+  document.querySelectorAll('.schalter').forEach(s => s.classList.toggle('an', !!(z.an >> s.dataset.s & 1)));
+}
+
+function zeichneProg() {
+  TEILE.forEach((teil, j) => {
+    const el = $(teil), kasten = el.parentElement;
+    kasten.hidden = !lv.plaetze[j];
+    kasten.style.display = lv.plaetze[j] ? '' : 'none';
+    kasten.classList.toggle('aktiv', teil === aktiv);
+    kasten.onclick = () => { aktiv = teil; zeichneProg(); };
+    el.innerHTML = '';
+    for (let i = 0; i < lv.plaetze[j]; i++) {
+      const b = prog[teil][i], knopf = document.createElement('button');
+      knopf.className = 'platz' + (b ? ' voll' : '');
+      knopf.textContent = b ? BEF[b][0] : '';
+      knopf.title = b ? 'Klicken zum Entfernen' : '';
+      if (b) knopf.onclick = () => { zurueck(); prog[teil].splice(i, 1); merke(); };
+      el.append(knopf);
+    }
+  });
+}
+
+function zeichneBefehle() {
+  const erlaubt = ['V', 'L', 'R', ...(lv.stufen ? ['S'] : []), 'A', ...(lv.plaetze[1] ? ['1'] : []), ...(lv.plaetze[2] ? ['2'] : [])];
+  $('befehle').innerHTML = '';
+  for (const b of erlaubt) {
+    const knopf = document.createElement('button');
+    knopf.innerHTML = `<b>${BEF[b][0]}</b><small>${BEF[b][1]}</small>`;
+    knopf.onclick = () => {
+      zurueck();
+      if (prog[aktiv].length >= lv.plaetze[TEILE.indexOf(aktiv)]) return melde('Hier ist kein Platz mehr frei. Klicke einen Befehl an, um ihn zu entfernen.');
+      prog[aktiv].push(b);
+      merke();
+    };
+    $('befehle').append(knopf);
+  }
+}
+
+function merke() {
+  stand.prog[lv.name] = TEILE.map(t => prog[t].join(''));
+  sichern();
+  zeichneProg();
+}
+
+function zurueck() {
+  clearInterval(timer); timer = null;
+  z = E.start(lv);
+  document.body.classList.remove('hell');
+  document.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt'));
+  zeichneZustand();
+  melde(lv.hinweis);
+}
+
+function los() {
+  zurueck();
+  const lauf = E.ablauf(lv, prog);
+  const ende = text => { clearInterval(timer); timer = null; if (text) melde(text); };
+  timer = setInterval(() => {
+    const { value: s, done } = lauf.next();
+    document.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt'));
+    if (done) return ende('Noch sind nicht alle Schalter an. Ändere dein Programm und probiere es nochmal!');
+    if (s.ende) return ende('Dein Programm läuft im Kreis und wird nie fertig. Schau es dir nochmal an!');
+    z = s.z;
+    $(s.wo).children[s.i].classList.add('jetzt');
+    zeichneZustand();
+    if (!s.ok) { droide.classList.remove('rums'); void droide.offsetWidth; droide.classList.add('rums'); }
+    if (s.sieg) { ende(); sieg(); }
+  }, schnell ? 220 : 550);
+}
+
+function sieg() {
+  document.body.classList.add('hell');
+  if (!stand.fertig.includes(lv.name)) stand.fertig.push(lv.name);
+  sichern();
+  zeichneWahl();
+  const letztes = nr === LEVELS.length - 1;
+  $('siegText').textContent = letztes ? 'Du hast alle Level gelöst. Du bist ein echter Programmierer!' : `Level ${nr + 1} „${lv.name}“ ist gelöst.`;
+  $('weiter').hidden = letztes;
+  setTimeout(() => $('siegDialog').showModal(), 1500);
+}
+
+const offen = i => ALLE_OFFEN || i === 0 || stand.fertig.includes(LEVELS[i].name) || stand.fertig.includes(LEVELS[i - 1].name);
+
+function zeichneWahl() {
+  $('wahl').textContent = `Level ${nr + 1} von ${LEVELS.length}: ${lv.name} ▾`;
+  $('liste').innerHTML = '';
+  LEVELS.forEach((l, i) => {
+    const knopf = document.createElement('button');
+    knopf.textContent = i + 1;
+    knopf.title = l.name;
+    knopf.disabled = !offen(i);
+    knopf.className = stand.fertig.includes(l.name) ? 'fertig' : '';
+    knopf.onclick = () => { $('levelDialog').close(); ladeNr(i); };
+    $('liste').append(knopf);
+  });
+}
+
+function ladeNr(i) {
+  nr = i;
+  lv = E.ladeLevel(LEVELS[i]);
+  const alt = stand.prog[lv.name] || ['', '', ''];
+  prog = Object.fromEntries(TEILE.map((t, j) => [t, [...alt[j]].slice(0, lv.plaetze[j])]));
+  aktiv = 'main';
+  baueBrett();
+  zeichneBefehle();
+  zeichneProg();
+  zeichneWahl();
+  zurueck();
+}
+
+$('los').onclick = los;
+$('halt').onclick = zurueck;
+$('tempo').onclick = () => { schnell = !schnell; $('tempo').textContent = schnell ? '🐇 Schnell' : '🐢 Langsam'; };
+$('leeren').onclick = () => { zurueck(); TEILE.forEach(t => prog[t] = []); merke(); };
+$('wahl').onclick = () => $('levelDialog').showModal();
+$('nochmal').onclick = () => { $('siegDialog').close(); zurueck(); };
+$('weiter').onclick = () => { $('siegDialog').close(); ladeNr(nr + 1); };
+
+// Beim Öffnen: erstes noch nicht gelöstes Level
+const erstes = LEVELS.findIndex(l => !stand.fertig.includes(l.name));
+ladeNr(erstes < 0 ? 0 : erstes);
+</script>
+</body>
+</html>
