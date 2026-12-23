@@ -89,8 +89,9 @@
   dialog { background: #081626; color: inherit; border: 1px solid #6fe3ff; border-radius: 18px; box-shadow: 0 0 60px #6fe3ff33; padding: 24px; text-align: center; }
   dialog::backdrop { background: #0003; }
   #siegDialog { margin-bottom: 40px; } /* unten, damit die Explosion sichtbar bleibt */
-  #liste { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 16px 0; }
-  #liste button { width: 56px; height: 56px; padding: 0; border-radius: 12px; }
+  #liste { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 8px 0 16px; }
+  #liste button { width: 48px; height: 48px; padding: 0; border-radius: 12px; }
+  #liste h4 { grid-column: 1 / -1; margin: 8px 0 0; text-align: left; font-size: 12px; font-weight: normal; letter-spacing: 2px; text-transform: uppercase; color: #9fd8ea; }
   #liste .fertig { background: #2e6b3a; border-color: #6fd08a; }
 </style>
 </head>
@@ -123,7 +124,7 @@
   <div id="knoepfe">
     <button id="los" title="Start">▶</button>
     <button id="halt" title="Zurück auf Anfang">⏹</button>
-    <button id="tempo" title="Langsam">🐢</button>
+    <button id="tempo" title="Langsam">1×</button>
     <button id="leeren" title="Alles löschen">🗑</button>
     <button id="hilfe">?</button>
   </div>
@@ -162,7 +163,7 @@ document.body.style.setProperty('--sterne', Array.from({ length: 260 }, () => {
 // Schrägansicht: +x läuft nach hinten rechts, +y nach vorn rechts, Höhe nach oben.
 const KW = 144, KH = 72, KZ = 30; // Kachelbreite, Kachelhöhe, Pixel je Höhenstufe
 const schraeg = (x, y, h) => [(x + y) * KW / 2, (y - x) * KH / 2 - h * KZ];
-const BEF = { V: ['↑', 'Vor'], L: ['↶', 'Links'], R: ['↷', 'Rechts'], S: ['⤴', 'Sprung'], A: ['⚡', 'Abschalten'], 1: ['P1', 'Helfer 1'], 2: ['P2', 'Helfer 2'], X: ['x', 'Joker: führt den mitgegebenen Befehl aus'] };
+const BEF = { V: ['↑', 'Vor'], L: ['↶', 'Links'], R: ['↷', 'Rechts'], S: ['▲', 'Sprung'], A: ['⚡', 'Abschalten'], 1: ['P1', 'Helfer 1'], 2: ['P2', 'Helfer 2'], X: ['x', 'Joker: führt den mitgegebenen Befehl aus'] };
 const TEILE = ['main', 'p1', 'p2'];
 
 // Spielstand: Über start.bat (server.js) liegt er als spielstand.json im Spielordner.
@@ -379,7 +380,7 @@ function zurueck() {
   clearInterval(timer); timer = null;
   z = E.start(lv);
   document.body.classList.remove('hell');
-  clearTimeout(siegTimer);
+  clearTimeout(siegTimer); clearTimeout(dialogTimer); gesiegt = false;
   $('knall').innerHTML = '';
   for (const el of [$('stern'), $('buehne')]) el.getAnimations().forEach(a => a.cancel());
   document.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt'));
@@ -409,7 +410,7 @@ function los() {
 // ── Explosion des Todessterns ──
 // Alles läuft über element.animate mit Verzögerung, damit zurueck() es jederzeit abbrechen kann.
 const ZUENDUNG = 900; // so lange zittert und glüht der Stern, dann knallt es
-let siegTimer;
+let siegTimer, dialogTimer, gesiegt = false;
 function explosion() {
   const k = $('knall'), stern = $('stern'), zufall = (a, b) => a + Math.random() * (b - a);
   const teil = (css, bilder, dauer, mehr = {}) => {
@@ -492,6 +493,7 @@ function donner() {
 }
 
 function sieg() {
+  gesiegt = true;
   explosion();
   siegTimer = setTimeout(() => document.body.classList.add('hell'), ZUENDUNG);
   if (!stand.fertig.includes(lv.name)) stand.fertig.push(lv.name);
@@ -500,13 +502,14 @@ function sieg() {
   const letztes = nr === LEVELS.length - 1;
   $('siegText').textContent = letztes ? 'Du hast alle Level gelöst. Du bist ein echter Programmierer!' : `Level ${nr + 1} „${lv.name}“ ist gelöst.`;
   $('weiter').hidden = letztes;
-  setTimeout(() => $('siegDialog').showModal(), 3400);
+  dialogTimer = setTimeout(() => { $('siegDialog').showModal(); if (!letztes) $('weiter').focus(); }, 3400); // Enter im Dialog = Nächstes Level
 }
 
 function zeichneWahl() {
-  $('wahl').textContent = `Level ${nr + 1} von ${LEVELS.length}: ${lv.name} ▾`;
+  $('wahl').textContent = `Level ${nr + 1}: ${lv.name} ▾`;
   $('liste').innerHTML = '';
   LEVELS.forEach((l, i) => {
+    if (l.gruppe) $('liste').append(Object.assign(document.createElement('h4'), { textContent: l.gruppe }));
     const knopf = document.createElement('button');
     knopf.textContent = i + 1;
     knopf.title = l.name;
@@ -530,9 +533,15 @@ function ladeNr(i) {
   zurueck();
 }
 
+// Enter startet das Programm; ist das Level gelöst, geht Enter zum nächsten (im Sieg-Dialog drückt Enter den Knopf „Nächstes Level“).
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.repeat || document.querySelector('dialog[open]')) return;
+  e.preventDefault(); // sonst löst Enter den zuletzt angeklickten Knopf aus
+  if (gesiegt && nr < LEVELS.length - 1) ladeNr(nr + 1); else los();
+});
 $('los').onclick = los;
 $('halt').onclick = zurueck;
-$('tempo').onclick = () => { schnell = !schnell; $('tempo').textContent = schnell ? '🐇' : '🐢'; $('tempo').title = schnell ? 'Schnell' : 'Langsam'; };
+$('tempo').onclick = () => { schnell = !schnell; $('tempo').textContent = schnell ? '2×' : '1×'; $('tempo').title = schnell ? 'Schnell' : 'Langsam'; };
 $('leeren').onclick = () => { zurueck(); TEILE.forEach(t => prog[t] = []); merke(); };
 $('hilfe').onclick = () => melde(lv.hinweis);
 $('wahl').onclick = () => $('levelDialog').showModal();

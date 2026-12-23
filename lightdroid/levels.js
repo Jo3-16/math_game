@@ -1,5 +1,6 @@
 // Level-Liste. Reihenfolge = Reihenfolge im Spiel. Nach Änderungen: node pruefe.js
 //
+// gruppe:  Überschrift in der Level-Auswahl, steht am ersten Level einer Gruppe
 // karte:   je Zeile die Felder, durch Leerzeichen getrennt: Zahl = Höhe, * dahinter = Schalter, . = kein Feld
 // start:   [Spalte, Zeile, Blickrichtung N/O/S/W] – gezählt ab 0, oben links
 // plaetze: [Hauptprogramm, P1, P2] – 0 blendet das Unterprogramm aus
@@ -7,7 +8,7 @@
 // name:    eindeutig und fest – der Spielstand hängt daran
 const LEVELS = [
   // ── 1: Reihenfolge ──
-  { name: 'Erster Schritt', hinweis: 'Mission: Schalte alle Schildgeneratoren ab, dann explodiert der Todesstern! Fahre mit ↑ zum Generator und schalte ihn mit ⚡ ab. Dann drücke ▶.',
+  { gruppe: 'Grundlagen', name: 'Erster Schritt', hinweis: 'Mission: Schalte alle Schildgeneratoren ab, dann explodiert der Todesstern! Fahre mit ↑ zum Generator und schalte ihn mit ⚡ ab. Dann drücke ▶.',
     karte: ['1 1 1*'], start: [0, 0, 'O'], plaetze: [4, 0, 0] },
   { name: 'Zwei Generatoren', hinweis: 'Der Schutzschild des Todessterns wird mit jedem Generator schwächer – erst wenn alle aus sind, explodiert er. Vorsicht: Zweimal ⚡ schaltet ihn wieder ein!',
     karte: ['1 1* 1 1*'], start: [0, 0, 'O'], plaetze: [6, 0, 0] },
@@ -23,7 +24,7 @@ const LEVELS = [
     karte: ['1* 1 1*', '1 1 1', '1* 1 1*'], start: [1, 1, 'N'], plaetze: [17, 0, 0] },
 
   // ── 2: Springen ──
-  { name: 'Die Stufe', hinweis: 'Mit ⤴ springt der Droide eine Stufe hoch – normal fahren geht nur auf gleicher Höhe.',
+  { gruppe: 'Springen', name: 'Die Stufe', hinweis: 'Mit ▲ springt der Droide eine Stufe hoch – normal fahren geht nur auf gleicher Höhe.',
     karte: ['1 1 2 2*'], start: [0, 0, 'O'], plaetze: [5, 0, 0] },
   { name: 'Die Treppe', hinweis: 'Jede Stufe braucht einen eigenen Sprung.',
     karte: ['1 2 3 3*'], start: [0, 0, 'O'], plaetze: [5, 0, 0] },
@@ -37,7 +38,7 @@ const LEVELS = [
     karte: ['3 4 5', '2 . 4', '1 . 3*'], start: [0, 2, 'N'], plaetze: [10, 0, 0] },
 
   // ── 3: Unterprogramme ──
-  { name: 'Der Helfer', hinweis: 'Zu wenig Plätze! Lege in P1 ab, was sich wiederholt (erst auf das P1-Feld klicken). Im Hauptprogramm ruft der Befehl P1 es auf.',
+  { gruppe: 'Mit Funktionen', name: 'Der Helfer', hinweis: 'Zu wenig Plätze! Lege in P1 ab, was sich wiederholt (erst auf das P1-Feld klicken). Im Hauptprogramm ruft der Befehl P1 es auf.',
     karte: ['1 1* 1* 1* 1*'], start: [0, 0, 'O'], plaetze: [4, 2, 0], loesung: ['1111', 'VA', ''] },
   { name: 'Dreimal dasselbe', hinweis: 'Welches Stück wiederholt sich hier?',
     karte: ['1 1 1* 1 1* 1 1*'], start: [0, 0, 'O'], plaetze: [3, 3, 0], loesung: ['111', 'VVA', ''] },
@@ -53,7 +54,7 @@ const LEVELS = [
     karte: ['1* . 1* . 1*', '1 1 1 1 1'], start: [0, 1, 'O'], plaetze: [3, 3, 7], loesung: ['112', '2VV', 'LVARRVL'] },
 
   // ── 4: Schleifen ──
-  { name: 'Die Endlos-Straße', hinweis: 'Nur 1 Platz im Hauptprogramm! Trick: P1 darf sich am Ende selbst aufrufen – dann läuft es immer weiter.',
+  { gruppe: 'Mit Schleifen', name: 'Die Endlos-Straße', hinweis: 'Nur 1 Platz im Hauptprogramm! Trick: P1 darf sich am Ende selbst aufrufen – dann läuft es immer weiter.',
     karte: ['1 1* 1* 1* 1* 1* 1* 1* 1*'], start: [0, 0, 'O'], plaetze: [1, 3, 0], loesung: ['1', 'VA1', ''] },
   { name: 'Die lange Treppe', hinweis: 'Ein Befehl, der gerade nichts bewirkt, schadet nicht.',
     karte: ['1 2 3 4 5 6 7 8 9*'], start: [0, 0, 'O'], plaetze: [1, 3, 0], loesung: ['1', 'SA1', ''] },
@@ -74,8 +75,8 @@ const LEVELS = [
   { name: 'Das große Finale', hinweis: 'Alles zusammen: Schleife, Helfer, Sprünge. Du schaffst das!',
     karte: ['4* 5 6 7*', '3 . . 6', '2 . . 5', '1 . . 4*'], start: [0, 3, 'N'], plaetze: [1, 4, 3], loesung: ['1', '2AR1', 'SSS'] },
 
-  // ── 7: Joker – Helfer mit Argument (joker: true). In loesung steht das Argument klein hinter dem Aufruf: 1v = P1 mit ↑ ──
-  { name: 'Der Joker', joker: true, hinweis: 'Neu: Hinter P1 hängt ein Extra-Feld. Ziehe einen Befehl hinein – das x in P1 führt genau diesen Befehl aus. Probiere P1 mit ↑ und P1 mit ⤴.',
+  // ── 5: Joker – Helfer mit Argument (joker: true). In loesung steht das Argument klein hinter dem Aufruf: 1v = P1 mit ↑ ──
+  { gruppe: 'Mit Joker', name: 'Der Joker', joker: true, hinweis: 'Neu: Hinter P1 hängt ein Extra-Feld. Ziehe einen Befehl hinein – das x in P1 führt genau diesen Befehl aus. Probiere P1 mit ↑ und P1 mit ▲.',
     karte: ['1 1 1* 2 3*'], start: [0, 0, 'O'], plaetze: [2, 3, 0], loesung: ['1v1s', 'XXA', ''] },
   { name: 'Links, rechts', joker: true, hinweis: 'Immer vor und abschalten – nur die Drehung wechselt. Gib sie als x mit.',
     karte: ['1 1* .', '. 1* 1*', '. . 1*'], start: [0, 0, 'O'], plaetze: [4, 3, 0], loesung: ['1r1l1r1l', 'VAX', ''] },
