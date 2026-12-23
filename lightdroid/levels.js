@@ -1,4 +1,4 @@
-// Level-Liste. Reihenfolge = Reihenfolge im Spiel. Nach Änderungen: node pruefe.js
+// Level-Liste. Reihenfolge = Reihenfolge im Spiel. Nach Änderungen: node pruefe.js (bei Joker- und Farb-Leveln zusätzlich node noetig.js <Nr>)
 //
 // gruppe:  Überschrift in der Level-Auswahl, steht am ersten Level einer Gruppe
 // karte:   je Zeile die Felder, durch Leerzeichen getrennt: Zahl = Höhe, * dahinter = Schalter, . = kein Feld,
