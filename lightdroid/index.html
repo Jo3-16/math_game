@@ -78,13 +78,29 @@
   .platz { width: 44px; height: 44px; padding: 0; border-radius: 12px; font-size: 18px; font-weight: bold; background: #081626; border: 1px dashed #5f9db3; }
   .platz.voll { background: #0c3a55; border: 1px solid #6fe3ff; }
   .platz.ziel { border: 2px solid #ff9d2e; background: #2a1c08; }
+  /* Farb-Level: gefärbter Befehl (g grün, p lila). Der Ring innen bleibt auch unter .jetzt und .ziel sichtbar. */
+  .platz.fg { background: #14602f; box-shadow: inset 0 0 0 3px #3ddc6a; }
+  .platz.fp { background: #5a2a86; box-shadow: inset 0 0 0 3px #c77dff; }
+  #befehle .pinsel { width: 34px; height: 34px; border: 2px solid #0006; }
+  #befehle .pinsel.fg { background: #3ddc6a; }
+  #befehle .pinsel.fp { background: #c77dff; }
+  #befehle .pinsel.gewaehlt { border: 3px solid #fff; box-shadow: 0 0 12px #fff; }
+  #befehle.mg button:not(.pinsel) { box-shadow: inset 0 0 0 3px #3ddc6a; }
+  #befehle.mp button:not(.pinsel) { box-shadow: inset 0 0 0 3px #c77dff; }
+  .farbfeld { stroke: #fff; stroke-opacity: .5; stroke-width: 1.5; }
   [draggable="true"] { cursor: grab; }
   .platz.jetzt, .paar.jetzt > .platz:first-child { background: #ff9d2e; color: #1a0f00; border: 2px solid #fff; }
+  /* übersprungener Farb-Befehl: nur blass markiert */
+  .platz.jetzt.aus, .paar.jetzt.aus > .platz:first-child { background: #081626; color: inherit; opacity: .45; }
   /* Joker-Level: Aufruf und Extra-Feld für das Argument hängen zusammen und belegen zwei Spalten */
   .paar { grid-column: span 2; display: flex; }
   .paar > .platz:first-child { border-radius: 12px 0 0 12px; }
   .platz.arg { width: 49px; border-radius: 0 12px 12px 0; border-left: 0; background: #2a1c08; border-color: #ff9d2e; font-size: 16px; }
   .joker { color: #ffb866; }
+  /* Joker-Level sichtbar machen: P1/P2 in der Befehlsleiste tragen ein kleines Extra-Feld, die Helfer-Kästen ein (x) im Titel */
+  #befehle button.mitarg { position: relative; }
+  #befehle button.mitarg::after { content: ''; position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border: 1.5px dashed #ff9d2e; border-radius: 5px; background: #2a1c08; }
+  .prog.mitjoker h3::after { content: ' ( x )'; color: #ffb866; font-weight: bold; text-transform: none; }
 
   dialog { background: #081626; color: inherit; border: 1px solid #6fe3ff; border-radius: 18px; box-shadow: 0 0 60px #6fe3ff33; padding: 24px; text-align: center; }
   dialog::backdrop { background: #0003; }
@@ -194,8 +210,10 @@ const droide = Object.assign(document.createElement('div'), { id: 'droide' });
 // Gezeichnet sind nur zwei Ansichten in einem 72×72-Feld (Standpunkt 36/52): von vorn (schaut nach vorn rechts)
 // und von hinten (schaut nach hinten rechts); die beiden linken Richtungen sind gespiegelt.
 // Der orange Pfeil zeigt genau auf das Feld, auf das er als Nächstes fährt.
-function droideSvg(dir) {
-  const vorn = dir === 2 || dir === 3, spiegeln = dir === 0 || dir === 3, blau = '#2563c9';
+const FARBE = { g: '#3ddc6a', p: '#c77dff' };
+function droideSvg(dir, farbe) { // farbe = Farbe des Feldes, auf dem er steht ('' = normales Feld, dann ist er blau)
+  const vorn = dir === 2 || dir === 3, spiegeln = dir === 0 || dir === 3;
+  const [blau, hellBlau, dunkelBlau] = { g: ['#1f9d4d', '#5dff8a', '#14602f'], p: ['#8a3fd1', '#d9a8ff', '#5a2a86'] }[farbe] || ['#2563c9', '#5a97ff', '#1b4aa0'];
   const D = 'stroke="#1b2740" stroke-width="1.6" stroke-linejoin="round"';
   const bein = ([x, y]) => `<rect x="${x - 4.5}" y="${y - 17}" width="9" height="17" rx="4" fill="url(#dkoerper)" ${D}/>
     <circle cx="${x}" cy="${y - 12.5}" r="2" fill="${blau}"/>
@@ -207,7 +225,7 @@ function droideSvg(dir) {
     <defs>
       <linearGradient id="dkoerper"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#e6ebf2"/><stop offset="1" stop-color="#8f9cb1"/></linearGradient>
       <radialGradient id="dkuppel" cx=".32" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#bcc7d6"/><stop offset="1" stop-color="#6f7d94"/></radialGradient>
-      <linearGradient id="dblau"><stop offset="0" stop-color="#5a97ff"/><stop offset="1" stop-color="#1b4aa0"/></linearGradient>
+      <linearGradient id="dblau"><stop offset="0" stop-color="${hellBlau}"/><stop offset="1" stop-color="${dunkelBlau}"/></linearGradient>
     </defs>
     <ellipse cx="36" cy="53" rx="22" ry="10" fill="#0006"/>
     <g${spiegeln ? ' transform="translate(72 0) scale(-1 1)"' : ''}>
@@ -224,7 +242,7 @@ function droideSvg(dir) {
     <path d="M22.5 37.3a16 6 0 0 0 13 4.6" fill="none" stroke="#7fb0ff" stroke-width="1"/>
     <path d="M24.5 30.5a12 13 0 0 1 7.5-9.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>
     ${vorn
-      ? `<circle cx="42" cy="28" r="6.6" fill="#c5cedb" ${D}/><circle cx="42" cy="28" r="4.9" fill="#10151f"/><circle cx="42" cy="28" r="3.1" fill="#3b82f6"/>
+      ? `<circle cx="42" cy="28" r="6.6" fill="#c5cedb" ${D}/><circle cx="42" cy="28" r="4.9" fill="#10151f"/><circle cx="42" cy="28" r="3.1" fill="${blau}"/>
          <circle cx="40.3" cy="26.3" r="1.6" fill="#fff"/><circle cx="43.6" cy="29.6" r=".7" fill="#bcd4ff"/><circle cx="30.5" cy="32" r="1.9" fill="#e33" stroke="#1b2740" stroke-width=".8"/>`
       : `<rect x="26" y="23" width="9.5" height="7.5" rx="2.5" fill="url(#dblau)"/><rect x="38.5" y="25.5" width="5.5" height="4.5" rx="1.5" fill="#8f9cb1"/>`}
     ${bein(davor)}
@@ -258,6 +276,7 @@ function baueBrett() {
     svg += `<polygon class="seite" fill="hsl(215 30% ${hell - 14}%)" points="${cx - KW / 2},${cy} ${cx},${cy + KH / 2} ${cx},${cy + KH / 2 + tief} ${cx - KW / 2},${cy + tief}"/>`
       + `<polygon class="seite" fill="hsl(215 30% ${hell - 22}%)" points="${cx},${cy + KH / 2} ${cx + KW / 2},${cy} ${cx + KW / 2},${cy + tief} ${cx},${cy + KH / 2 + tief}"/>`
       + `<polygon class="oben" fill="hsl(215 30% ${hell}%)" points="${cx},${cy - KH / 2} ${cx + KW / 2},${cy} ${cx},${cy + KH / 2} ${cx - KW / 2},${cy}"/>`
+      + (f.f ? `<polygon class="farbfeld" fill="${FARBE[f.f]}" points="${cx},${cy - KH * .4} ${cx + KW * .4},${cy} ${cx},${cy + KH * .4} ${cx - KW * .4},${cy}"/>` : '')
       + fugen(cx, cy, f.h)
       + (f.s >= 0 ? `<g class="schalter" data-s="${f.s}"><ellipse class="ring" cx="${cx}" cy="${cy}" rx="30" ry="15"/><path class="strahl" d="M${cx - 20} ${cy}L${cx - 9} ${cy - 105}h18L${cx + 20} ${cy}Z"/><ellipse class="kern" cx="${cx}" cy="${cy}" rx="15" ry="7.5"/></g>` : '');
   }
@@ -278,7 +297,7 @@ function zeichneZustand() {
   const [cx, cy] = lv.punkt(z.x, z.y);
   droide.style.left = cx - 72 + 'px';
   droide.style.top = cy - 104 + 'px';
-  droide.innerHTML = droideSvg(z.dir);
+  droide.innerHTML = droideSvg(z.dir, E.feld(lv, z.x, z.y).f);
   let an = 0;
   document.querySelectorAll('.schalter').forEach(s => { const ist = !!(z.an >> s.dataset.s & 1); an += ist; s.classList.toggle('an', ist); });
   $('stern').style.setProperty('--glut', an / lv.anzahl); // Schild schwindet, der Todesstern glüht mit jedem abgeschalteten Generator stärker
@@ -290,22 +309,29 @@ function zeichneProg() {
     kasten.hidden = !lv.plaetze[j];
     kasten.style.display = lv.plaetze[j] ? '' : 'none';
     kasten.classList.toggle('aktiv', teil === aktiv);
+    kasten.classList.toggle('mitjoker', lv.joker && j > 0);
     kasten.onclick = () => { aktiv = teil; zeichneProg(); };
     el.innerHTML = '';
     for (let i = 0; i < lv.plaetze[j]; i++) {
       const b = prog[teil][i], knopf = document.createElement('button');
-      knopf.className = 'platz' + (b ? ' voll' : '') + (b === 'X' ? ' joker' : '');
+      knopf.className = 'platz' + (b ? ' voll' : '') + (b && b[0] === 'X' ? ' joker' : '') + (b && E.farbe(b) ? ' f' + E.farbe(b) : '');
       knopf.textContent = b ? BEF[b[0]][0] : '';
-      knopf.title = b ? 'Klicken: entfernen · Ziehen: verschieben' : '';
+      knopf.title = b ? (lv.farben ? 'Klicken: entfernen (mit gewähltem Pinsel: färben) · Ziehen: verschieben' : 'Klicken: entfernen · Ziehen: verschieben') : '';
       if (b) { knopf.draggable = true; knopf.ondragstart = e => zieheLos(e, { teil, i }); }
       knopf.ondragover = e => e.preventDefault(); // erlaubt das Ablegen
       knopf.ondragenter = () => knopf.classList.add('ziel');
       knopf.ondragleave = () => knopf.classList.remove('ziel');
       knopf.ondrop = e => { e.preventDefault(); ablegen(teil, i); };
-      if (b) knopf.onclick = () => { zurueck(); prog[teil].splice(i, 1); merke(); };
+      if (b) knopf.onclick = () => {
+        zurueck();
+        // mit gewähltem Pinsel färbt ein Klick den Befehl (nochmal dieselbe Farbe: wieder farblos), sonst entfernt er ihn
+        if (pinsel) prog[teil][i] = b[0] + E.arg(b) + (E.farbe(b) === pinsel ? '' : pinsel);
+        else prog[teil].splice(i, 1);
+        merke();
+      };
       if (!lv.joker || !b || !'12'.includes(b[0])) { el.append(knopf); continue; }
       // Aufruf im Joker-Level: Extra-Feld für das Argument anhängen
-      const paar = document.createElement('span'), arg = document.createElement('button'), a = b[1];
+      const paar = document.createElement('span'), arg = document.createElement('button'), a = E.arg(b);
       paar.className = 'paar';
       arg.className = 'platz arg' + (a === 'x' ? ' joker' : '') + (argZiel && argZiel.teil === teil && argZiel.i === i ? ' ziel' : '');
       arg.textContent = a ? BEF[a.toUpperCase()][0] : '';
@@ -313,7 +339,7 @@ function zeichneProg() {
       arg.ondragover = e => { e.preventDefault(); e.stopPropagation(); };
       arg.ondragenter = () => arg.classList.add('ziel');
       arg.ondragleave = () => arg.classList.remove('ziel');
-      arg.ondrop = e => { e.preventDefault(); e.stopPropagation(); const was = zieh; zieh = null; if (was && was.b) setzeArg(teil, i, was.b); };
+      arg.ondrop = e => { e.preventDefault(); e.stopPropagation(); const was = zieh; zieh = null; if (was && was.b) setzeArg(teil, i, was.b[0]); };
       arg.onclick = e => { e.stopPropagation(); if (a) return setzeArg(teil, i, ''); argZiel = { teil, i }; aktiv = teil; zeichneProg(); };
       paar.append(knopf, arg);
       el.append(paar);
@@ -323,10 +349,12 @@ function zeichneProg() {
 
 // Argument eines Aufrufs setzen ('' = leeren). argZiel = angeklicktes Extra-Feld, das der nächste Befehl aus der Leiste füllt.
 let argZiel = null;
+let pinsel = ''; // gewählte Farbe in Farb-Leveln: '' keine, g grün, p lila
 function setzeArg(teil, i, b) {
   if ('12'.includes(b) && b) return melde('In das Extra-Feld passen nur einfache Befehle und das x.');
   zurueck();
-  prog[teil][i] = prog[teil][i][0] + b.toLowerCase();
+  const alt = prog[teil][i];
+  prog[teil][i] = alt[0] + b.toLowerCase() + E.farbe(alt);
   merke();
 }
 
@@ -356,17 +384,30 @@ function zeichneBefehle() {
     knopf.innerHTML = `<b>${BEF[b][0]}</b>`;
     knopf.title = BEF[b][1];
     knopf.draggable = true;
-    knopf.ondragstart = e => zieheLos(e, { b });
+    knopf.ondragstart = e => zieheLos(e, { b: b + pinsel });
     if (b === 'X') knopf.className = 'joker';
+    if (lv.joker && '12'.includes(b)) { knopf.className = 'mitarg'; knopf.title += ' – mit Extra-Feld für einen Befehl'; }
     knopf.onclick = () => {
       if (argZiel) return setzeArg(argZiel.teil, argZiel.i, b);
       zurueck();
       if (prog[aktiv].length >= lv.plaetze[TEILE.indexOf(aktiv)]) return melde('Hier ist kein Platz mehr frei. Klicke einen Befehl an, um ihn zu entfernen.');
-      prog[aktiv].push(b);
+      prog[aktiv].push(b + pinsel);
       merke();
     };
     $('befehle').append(knopf);
   }
+  // Farb-Level: zwei Pinsel in einer eigenen Zeile. Mit gewähltem Pinsel werden neue Befehle farbig, ein Klick auf einen gesetzten färbt ihn um.
+  if (lv.farben) {
+    $('befehle').append(Object.assign(document.createElement('i'), { style: 'flex-basis:100%' }));
+    for (const [f, name] of [['g', 'Grüner'], ['p', 'Lila']]) {
+      const knopf = document.createElement('button');
+      knopf.className = `pinsel f${f}${pinsel === f ? ' gewaehlt' : ''}`;
+      knopf.title = `${name} Pinsel: Befehle in dieser Farbe laufen nur auf einem Feld dieser Farbe. Nochmal klicken: Pinsel weglegen.`;
+      knopf.onclick = () => { pinsel = pinsel === f ? '' : f; zeichneBefehle(); };
+      $('befehle').append(knopf);
+    }
+  }
+  $('befehle').className = pinsel ? 'm' + pinsel : '';
 }
 
 function merke() {
@@ -383,7 +424,7 @@ function zurueck() {
   clearTimeout(siegTimer); clearTimeout(dialogTimer); gesiegt = false;
   $('knall').innerHTML = '';
   for (const el of [$('stern'), $('buehne')]) el.getAnimations().forEach(a => a.cancel());
-  document.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt'));
+  document.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt', 'aus'));
   zeichneZustand();
   melde('');
   $('hilfe').title = lv.hinweis;
@@ -396,13 +437,16 @@ function los() {
   const ende = text => { clearInterval(timer); timer = null; if (text) melde(text); };
   timer = setInterval(() => {
     const { value: s, done } = lauf.next();
-    document.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt'));
+    document.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt', 'aus'));
     if (done) return ende('Noch sind nicht alle Generatoren abgeschaltet. Ändere dein Programm und probiere es nochmal!');
-    if (s.ende) return ende('Dein Programm läuft im Kreis und wird nie fertig. Schau es dir nochmal an!');
+    if (s.ende === 'kreis') return ende('Dein Programm läuft im Kreis und wird nie fertig. Schau es dir nochmal an!');
     z = s.z;
-    $(s.wo).children[s.i].classList.add('jetzt');
+    $(s.wo).children[s.i].classList.add('jetzt', ...(s.aus ? ['aus'] : []));
     zeichneZustand();
-    if (!s.ok) { droide.classList.remove('rums'); void droide.offsetWidth; droide.classList.add('rums'); }
+    if (!s.ok) { // ein Befehl, der nicht geht, beendet das Programm
+      droide.classList.remove('rums'); void droide.offsetWidth; droide.classList.add('rums');
+      return ende({ wand: 'Rums! Hier geht es nicht weiter – das Programm bricht ab.', generator: 'Hier steht kein Generator – das Programm bricht ab.', joker: 'Der Joker x hat keinen Befehl bekommen – das Programm bricht ab.' }[s.ende]);
+    }
     if (s.sieg) { ende(); sieg(); }
   }, schnell ? 220 : 550);
 }
@@ -526,6 +570,7 @@ function ladeNr(i) {
   prog = Object.fromEntries(TEILE.map((t, j) => [t, E.zerlege(alt[j]).slice(0, lv.plaetze[j])]));
   aktiv = 'main';
   argZiel = null;
+  pinsel = '';
   baueBrett();
   zeichneBefehle();
   zeichneProg();

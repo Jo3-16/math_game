@@ -1,7 +1,8 @@
 // Level-Liste. Reihenfolge = Reihenfolge im Spiel. Nach Änderungen: node pruefe.js
 //
 // gruppe:  Überschrift in der Level-Auswahl, steht am ersten Level einer Gruppe
-// karte:   je Zeile die Felder, durch Leerzeichen getrennt: Zahl = Höhe, * dahinter = Schalter, . = kein Feld
+// karte:   je Zeile die Felder, durch Leerzeichen getrennt: Zahl = Höhe, * dahinter = Schalter, . = kein Feld,
+//          g oder p ganz hinten = grünes oder lila Feld (blendet die Pinsel ein)
 // start:   [Spalte, Zeile, Blickrichtung N/O/S/W] – gezählt ab 0, oben links
 // plaetze: [Hauptprogramm, P1, P2] – 0 blendet das Unterprogramm aus
 // loesung: [Haupt, P1, P2] – Pflicht bei Leveln mit Unterprogramm (V vor, L/R drehen, S Sprung, A Schalter, 1/2 = P1/P2)
@@ -56,8 +57,8 @@ const LEVELS = [
   // ── 4: Schleifen ──
   { gruppe: 'Mit Schleifen', name: 'Die Endlos-Straße', hinweis: 'Nur 1 Platz im Hauptprogramm! Trick: P1 darf sich am Ende selbst aufrufen – dann läuft es immer weiter.',
     karte: ['1 1* 1* 1* 1* 1* 1* 1* 1*'], start: [0, 0, 'O'], plaetze: [1, 3, 0], loesung: ['1', 'VA1', ''] },
-  { name: 'Die lange Treppe', hinweis: 'Ein Befehl, der gerade nichts bewirkt, schadet nicht.',
-    karte: ['1 2 3 4 5 6 7 8 9*'], start: [0, 0, 'O'], plaetze: [1, 3, 0], loesung: ['1', 'SA1', ''] },
+  { name: 'Die lange Treppe', hinweis: 'Dieselbe Schleife wie eben – nur geht es jetzt Stufe für Stufe hinauf.',
+    karte: ['1 2* 3* 4* 5* 6* 7* 8* 9*'], start: [0, 0, 'O'], plaetze: [1, 3, 0], loesung: ['1', 'SA1', ''] },
   { name: 'Die Runde', hinweis: 'Einmal rundherum – mit einer einzigen Schleife.',
     karte: ['1* 1 1 1*', '1 . . 1', '1 . . 1', '1* 1 1 1*'], start: [0, 0, 'O'], plaetze: [1, 6, 0], loesung: ['1', 'AVVVR1', ''] },
   { name: 'Die Burgmauer', hinweis: 'An jeder Ecke steht ein Turm.',
@@ -66,12 +67,12 @@ const LEVELS = [
     karte: ['1 1* . . .', '. 1 1* . .', '. . 1 1* .', '. . . 1 1*'], start: [0, 0, 'O'], plaetze: [1, 6, 0], loesung: ['1', 'VARVL1', ''] },
   { name: 'Der Turm-Aufstieg', hinweis: 'Über den Turm und wieder hinunter – Generatoren in den Ecken.',
     karte: ['3* 4 5*', '2 . 4', '1 . 3*'], start: [0, 2, 'N'], plaetze: [1, 5, 0], loesung: ['1', 'SSAR1', ''] },
-  { name: 'Die Bergstraße', hinweis: 'Schräg nach oben, der Generator wartet ganz am Ende.',
-    karte: ['1 2 . . .', '. 3 4 . .', '. . 5 6 .', '. . . 7 8*'], start: [0, 0, 'O'], plaetze: [1, 6, 0], loesung: ['1', 'SRSLA1', ''] },
+  { name: 'Die Bergstraße', hinweis: 'Schräg nach oben – auf jedem Absatz steht ein Generator.',
+    karte: ['1 2 . .', '. 3* 4 .', '. . 5* 6', '. . . 7*'], start: [0, 0, 'O'], plaetze: [1, 6, 0], loesung: ['1', 'SRSLA1', ''] },
   { name: 'Der lange Kamm', hinweis: 'Eine Schleife in P1, die für jeden Abstecher P2 ruft.',
     karte: ['1* . 1* . 1* . 1* . 1*', '1 1 1 1 1 1 1 1 1'], start: [0, 1, 'O'], plaetze: [1, 4, 7], loesung: ['1', '2VV1', 'LVARRVL'] },
   { name: 'Die Zinnen', hinweis: 'Oben auf jeder Zinne ein Generator – und dazwischen geht es tief hinunter.',
-    karte: ['3* 1 3* 1 3* 1 3* 1 3*', '2 1 2 1 2 1 2 1 2'], start: [0, 1, 'O'], plaetze: [1, 4, 8], loesung: ['1', '2SV1', 'LSARRSLS'] },
+    karte: ['3* 1 3* 1 3* 1 3* 1 3*', '2 1 2 1 2 1 2 1 2'], start: [0, 1, 'O'], plaetze: [1, 4, 8], loesung: ['1', '2S1', 'LSARRSLS'] },
   { name: 'Das große Finale', hinweis: 'Alles zusammen: Schleife, Helfer, Sprünge. Du schaffst das!',
     karte: ['4* 5 6 7*', '3 . . 6', '2 . . 5', '1 . . 4*'], start: [0, 3, 'N'], plaetze: [1, 4, 3], loesung: ['1', '2AR1', 'SSS'] },
 
@@ -88,5 +89,25 @@ const LEVELS = [
     karte: ['5 5 5* . .', '. . 5 . .', '. . 5* 4 3*', '. . . . 2', '. . . . 1*'], start: [0, 0, 'O'], plaetze: [2, 4, 3], loesung: ['1v1s', '2xR2xL', 'XXA'] },
   { name: 'Das Joker-Finale', joker: true, hinweis: 'Zwei Joker auf einmal: P2 bekommt die Bewegung, P1 die Drehung.',
     karte: ['7 7 7 7*', '. . . 6', '. . . 5', '4* 4 4 4*', '3 . . .', '2 . . .', '1* . . .'], start: [0, 0, 'O'], plaetze: [2, 4, 4], loesung: ['1r1l', '2vX2sX', 'XXXA'] },
+
+  // ── 6: Farben – ein gefärbter Befehl läuft nur auf einem Feld dieser Farbe. In loesung steht die Farbe klein ganz hinten: Rg, 2rg ──
+  { gruppe: 'Mit Farben', name: 'Grünes Licht', hinweis: 'Neu: Wähle unter den Befehlen den grünen Pinsel und setze dann einen Befehl – er wird grün. Ein grüner Befehl läuft nur, wenn der Droide auf einem grünen Feld steht. Sonst wird er übersprungen.',
+    karte: ['1 1 1 1*g', '. . . 1', '. . . 1', '. . . 1*g'], start: [0, 0, 'O'], plaetze: [1, 4, 0], loesung: ['1', 'VAgRg1', ''] },
+  { name: 'Zwei Farben', hinweis: 'Grün heißt hier: abbiegen. Lila heißt: abschalten.',
+    karte: ['1 1 1 1 1g', '. . . . 1', '1g 1 1*p . 1', '1 . . . 1', '1g 1 1 1 1g'], start: [0, 0, 'O'], plaetze: [1, 4, 0], loesung: ['1', 'VRgAp1', ''] },
+  { name: 'Der Slalom', hinweis: 'Auf Grün rechts herum, auf Lila links herum.',
+    karte: ['1 1 1*g . . . .', '. . 1 . . . .', '. . 1p 1 1*g . .', '. . . . 1 . .', '. . . . 1p 1 1*g'], start: [0, 0, 'O'], plaetze: [1, 5, 0], loesung: ['1', 'VAgRgLp1', ''] },
+  { name: 'Die Farbtreppe', hinweis: 'Auf Grün sind zwei Schritte nötig: springen und drehen. Nach dem Sprung steht der Droide aber nicht mehr auf Grün – färbe deshalb den Aufruf von P2.',
+    karte: ['4 4g 3', '. . 3g', '2*p 2 2'], start: [0, 0, 'O'], plaetze: [1, 4, 2], loesung: ['1', 'V2gAp1', 'SR'] },
+
+  // ── 7: Farben und Joker zusammen ──
+  { gruppe: 'Farben und Joker', name: 'Die Schlangenlinie', joker: true, hinweis: 'Farben und Joker zusammen: Auf Grün wendet der Droide rechts herum, auf Lila links herum. P2 bekommt die Drehung als x.',
+    karte: ['1 1 1 1*g .', '. 1*p 1 1 .', '. 1 1 1 1*g', '1*p 1 1 1 1'], start: [0, 0, 'O'], plaetze: [1, 4, 4], loesung: ['1', 'V2rg2lp1', 'AXVX'] },
+  { name: 'Der Treppen-Slalom', joker: true, hinweis: 'Auf den farbigen Feldern: abschalten, hinunterspringen und drehen – auf Grün nach rechts, auf Lila nach links.',
+    karte: ['4 4*g 3 . . .', '. . 3*p . . .', '. . 2 2 2*g 1', '. . . . . 1*p'], start: [0, 0, 'O'], plaetze: [1, 4, 3], loesung: ['1', 'V2rg2lp1', 'ASX'] },
+  { name: 'Solange lila', joker: true, hinweis: 'Ein gefärbter Aufruf kann eine Schleife beenden: Ruft P1 sich nur auf Lila selbst auf, läuft der Droide genau so weit, wie die Straße lila ist. Das x sagt, ob er fährt oder springt.',
+    karte: ['4 4p 4p 4 . .', '. . . 3p . .', '. . . 2p . .', '. . . 1 1p 1*'], start: [0, 0, 'O'], plaetze: [6, 2, 0], loesung: ['1vR1sL1vA', 'X1xp', ''] },
+  { name: 'Die lange Reise', joker: true, hinweis: 'Lila heißt: weiter. Grün heißt: abbiegen. Wie sich der Droide bewegt, bestimmt das x.',
+    karte: ['3 3p 3p 3g', '. . . 2p', '. 1* 1p 1g'], start: [0, 0, 'O'], plaetze: [4, 3, 0], loesung: ['1v1s1vA', 'XRg1xp', ''] },
 ];
 if (typeof module !== 'undefined') module.exports = LEVELS;

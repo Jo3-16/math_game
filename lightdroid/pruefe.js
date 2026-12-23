@@ -29,6 +29,12 @@ LEVELS.forEach((roh, nr) => {
     let sieg = false;
     for (const s of E.ablauf(lv, { main, p1: a, p2: b })) sieg = !!s.sieg;
     if (!sieg) probleme.push('loesung schaltet nicht alle Schalter an');
+    if (lv.farben) { // dieselbe Lösung ohne Farben darf nicht reichen, sonst sind die Farben überflüssig
+      const ohne = l => l.map(t => t.replace(/[gp]$/, ''));
+      let auch = false;
+      for (const s of E.ablauf(lv, { main: ohne(main), p1: ohne(a), p2: ohne(b) })) auch = !!s.sieg;
+      if (auch) probleme.push('loesung geht auch ohne Farben');
+    }
   }
 
   fehler += probleme.length;
